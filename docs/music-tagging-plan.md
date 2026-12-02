@@ -15,7 +15,7 @@ beside this one.** It records the naming rules, the multi-disc convention and ev
 read from the owner's live `Picard.ini` — that is the specification the defaults must meet.
 
 > **This is the public copy.** Every path and every key below is a placeholder or a fake.
-> The real roots, hosts and database files stay in the private `agentic` workspace and
+> The real roots, hosts and database files stay in the maintainer's private workspace and
 > reach the app only as environment variables — see [§10](#10-where-the-real-paths-live).
 > Nothing personal goes in this repository, not even in a docs file.
 
@@ -335,7 +335,7 @@ placeholders above:
 3. **Library** — the destination tree, the book of record.
 
 The real values for all six variables live in the root `.env` and in
-[§10](#10-real-environment-map-agentic-only-do-not-copy-into-mux-magic).
+[§10](#10-where-the-real-paths-live).
 
 ---
 
@@ -593,9 +593,9 @@ whole workflow. Phase 9 is the part that goes past what either of them does.
 
 The three library roots, the Music Assistant database path, the Plex database path and
 the proving corpus are **deliberately not in this repository**. They are personal detail
-and this repo is publishable. They live in the `agentic` workspace, in the "Real
-environment map" section of the same plan, and they reach the app only as the environment
-variables listed in [§7](#7-configuration-keys-and-paths).
+and this repo is publishable. They live in the maintainer's private workspace, and they
+reach the app only as the environment variables listed in
+[§7](#7-configuration-keys-and-paths).
 
 ⚠️ **No test fixture is copied out of the music library.** MP3, M4A and Opus fixtures are
 generated with `ffmpeg` at test time, into a temporary directory.

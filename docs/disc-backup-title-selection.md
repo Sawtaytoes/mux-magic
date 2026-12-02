@@ -61,7 +61,7 @@ every disc-specific pattern below was **owner recall that still needed
 validating against real backups** — called out per-item rather than
 presented as fact.
 
-Input comes from [`rip-deck`](/mnt/TrueNAS-Apps/Repos/rip-deck), which rips whole
+Input comes from [`rip-deck`](https://github.com/Sawtaytoes/rip-deck), which rips whole
 discs and marks them `[BACKUP] {title} ({year}) - {type}` on the Disc-Rips
 dataset. Those folders are complete BDMV/VIDEO_TS structures with **every**
 title still in them.
