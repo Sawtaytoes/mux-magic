@@ -243,7 +243,7 @@ python3 - <<'PY'
 import json, urllib.request
 yaml = open("sequence.yaml").read()
 req = urllib.request.Request(
-    "https://mux-magic.octen.dev/api/sequences/validate",
+    "http://localhost:3000/api/sequences/validate",
     data=json.dumps({"yaml": yaml}).encode(),
     headers={"Content-Type": "application/json", "Accept": "application/json"},
 )

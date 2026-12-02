@@ -25,7 +25,7 @@ real backups changed" section, and its four open questions answered.
 `analyseDiscBackup` runs against the deployed app and works end to end:
 
 ```bash
-curl -X POST https://mux-magic.octen.dev/api/commands/analyseDiscBackup \
+curl -X POST <deployed-host>/api/commands/analyseDiscBackup \
   -H 'Content-Type: application/json' \
   -d '{"sourcePath":"/media/Disc-Rips/[BACKUP] Desk Set - Blu-ray"}'
 ```
@@ -44,8 +44,8 @@ section), so a re-run reports fewer titles.
   asserts the transplant at build time by matching `MSG:1005.*started`;
   that step ran and passed in the real build (`docker-deploy` run for
   `a90f5194`).
-- The TrueNAS app has a bind
-  `/mnt/TrueNAS-Apps/App-Configs/mux-magic/makemkv` → `/makemkv-config`,
+- The deployed app has a bind
+  `<app-config-dir>/makemkv` → `/makemkv-config`,
   holding `.MakeMKV/settings.conf` with the key copied from rip-deck's
   (`app_DataDir` / `app_DestinationDir` repointed at mux-magic's paths).
   **The key is not in the image and not in any repo. Never commit it,
@@ -132,8 +132,7 @@ Three things the first real extraction settled, all now encoded:
    `fixIncorrectDefaultTracks` exist.
 
 Then the existing movie pipeline takes over unchanged: `keepLanguages` →
-`nameSpecialFeaturesDvdCompareTmdb` → `moveFiles`, per
-[the movie-ingest runbook](/mnt/TrueNAS-Apps/Repos/agentic/docs/runbooks/mux-magic-movie-ingest-runbook.md).
+`nameSpecialFeaturesDvdCompareTmdb` → `moveFiles`.
 That chain is no longer theoretical — Desk Set went through it on
 2026-08-13 with only the naming done by hand (two files, both identities
 already certain from the frame grabs, so DVDCompare had nothing to add).

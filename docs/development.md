@@ -2,16 +2,16 @@
 
 ## Prerequisites
 
-- **Node.js** 22+
-- **Yarn** 4+
+- **Node.js** 26 (the version in `.nvmrc`)
+- **pnpm** 12.9.1, the version pinned in `package.json`
 - **Python 3** (for some legacy helpers)
 - External binaries on `PATH`: `mkvtoolnix`, `ffmpeg`, `mediainfo`
 
 ## Installation
 
 ```sh
+npm install --global --force --allow-scripts=pnpm pnpm@12.9.1
 pnpm install
-pnpm dlx @yarnpkg/sdks vscode   # one-time VS Code SDK setup
 ```
 
 Copy `.env.example` to `.env` and set any environment variables you need (e.g. `PORT`, `TMDB_API_KEY`). See the [setup guide](setup.md#configuration) for the main options and `.env.example` for the complete list.

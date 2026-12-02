@@ -5,7 +5,7 @@
 `feat/mux-magic-revamp`
 ([locked decision](decisions/2026-05-13-pr-base-branch-is-feat-branch.md)).
 **Milestone:** charcuterie M6b, the consumer half of
-[M6a](../../charcuterie/docs/2026-07-31-m6a-the-p1-components.md).
+[M6a](https://github.com/Sawtaytoes/charcuterie/blob/master/docs/2026-07-31-m6a-the-p1-components.md).
 
 `@charcuterie/ui@0.2.0` from the registry, **seven of its nine P1 components**
 at **57 render sites**, plus `@charcuterie/tokens` on `<html>`. 26 files

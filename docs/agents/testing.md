@@ -44,8 +44,7 @@ The `web` and `storybook` Vitest projects and the Playwright e2e suite all run o
 > installs the pinned version itself.
 >
 > ⚠️ **Do not report the UI as untested because of it.** A run that passed with the
-> override is a passing run; say that you used the override. Cross-repo detail:
-> `docs/runbooks/agent-sandbox-runtime.md` in the `agentic` workspace.
+> override is a passing run; say that you used the override.
 
 ## Forbidden test styles
 
@@ -106,7 +105,7 @@ Query routes that wrap filesystem / network calls return `{ ..., error: string |
 ## Browser-Driven Tests (Playwright Test)
 
 - Framework: `@playwright/test`. Tests live in `e2e/*.spec.ts`.
-- **Always use `yarn` for Playwright, never `npx playwright`.** Run headless once: `pnpm e2e`. Run interactively: `pnpm e2e:ui` (opens Playwright's UI mode for stepping through). For individual tests: `pnpm dlx playwright test e2e/builder.spec.ts --grep "<test name>"`. Do not use `npx playwright` — it pulls from the public registry instead of your locked local version.
+- **Always use `pnpm` for Playwright, never `npx playwright`.** Run headless once: `pnpm e2e`. Run interactively: `pnpm e2e:ui` (opens Playwright's UI mode for stepping through). For individual tests: `pnpm dlx playwright test e2e/builder.spec.ts --grep "<test name>"`. Do not use `npx playwright` — it pulls from the public registry instead of your locked local version.
 - The first run requires `pnpm install-playwright-browser` to fetch the Chromium binary.
 
 ### Server setup for e2e
