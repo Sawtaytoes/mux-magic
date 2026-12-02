@@ -64,8 +64,5 @@ Caching one unreachable minute is how a week goes by with no metadata.
 - This is a **CLI as well as a server**. The stored answer, not the in-process throttle, is
   what protects AniDB across separate invocations, so the store adapter must keep writing
   `provider-cache.sqlite`.
-- Read the workspace runbook first — it carries the measured numbers from the one app that
-  has adopted, and the two traps that cost that adoption a false-pass deploy:
-  `agentic/docs/runbooks/charcuterie-server-http-cache-adoption.md`.
 - ⚠️ **A caret on a `0.x` version pins the MINOR.** Bump every workspace package that names
-  `@charcuterie/server` in the same change, or Yarn installs two copies and nothing goes red.
+  `@charcuterie/server` in the same change, or pnpm installs two copies and nothing goes red.

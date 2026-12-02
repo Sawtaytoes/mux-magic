@@ -1,6 +1,6 @@
 # Sequence YAML — real-world examples
 
-Concrete sequence payloads taken from media-sync's production pipelines. Each example is a self-contained YAML document that you can paste into the Sequence Builder's **Load YAML** panel or POST to `/sequences/run` directly. The shape and rules are documented in [MANIFEST.md → Sequence Runner](../MANIFEST.md#sequence-runner--multi-step-pipelines-as-yaml); this file is the gallery of "what real callers actually run."
+Concrete sequence payloads taken from media-sync's production pipelines. Each example is a self-contained YAML document that you can paste into the Sequence Builder's **Load YAML** panel or POST to `/sequences/run` directly. The shape and rules are documented in [the REST API guide → Sequence Runner](api.md#sequence-runner); this file is the gallery of "what real callers actually run."
 
 ## Index
 
@@ -20,13 +20,13 @@ Cross-reference: the rule object schema (style names, replacement fields, font s
 
 **Underlying commands (links to source):**
 
-- `keepLanguages` — [`src/app-commands/keepLanguages.ts`](../src/app-commands/keepLanguages.ts)
-- `copyFiles` — [`src/app-commands/copyFiles.ts`](../src/app-commands/copyFiles.ts)
-- `copyOutSubtitles` — [`src/app-commands/copyOutSubtitles.ts`](../src/app-commands/copyOutSubtitles.ts)
-- `deleteFilesByExtension` — [`src/app-commands/deleteFilesByExtension.ts`](../src/app-commands/deleteFilesByExtension.ts)
-- `modifySubtitleMetadata` — [`src/app-commands/modifySubtitleMetadata.ts`](../src/app-commands/modifySubtitleMetadata.ts) (set `hasDefaultRules: true` to prepend the in-tree heuristic)
-- `addSubtitles` — [`src/app-commands/addSubtitles.ts`](../src/app-commands/addSubtitles.ts)
-- `deleteFolder` — [`src/app-commands/deleteFolder.ts`](../src/app-commands/deleteFolder.ts)
+- `keepLanguages` — [`packages/core/src/app-commands/keepLanguages.ts`](../packages/core/src/app-commands/keepLanguages.ts)
+- `copyFiles` — [`packages/core/src/app-commands/copyFiles.ts`](../packages/core/src/app-commands/copyFiles.ts)
+- `copyOutSubtitles` — [`packages/core/src/app-commands/copyOutSubtitles.ts`](../packages/core/src/app-commands/copyOutSubtitles.ts)
+- `deleteFilesByExtension` — [`packages/core/src/app-commands/deleteFilesByExtension.ts`](../packages/core/src/app-commands/deleteFilesByExtension.ts)
+- `modifySubtitleMetadata` — [`packages/core/src/app-commands/modifySubtitleMetadata.ts`](../packages/core/src/app-commands/modifySubtitleMetadata.ts) (set `hasDefaultRules: true` to prepend the in-tree heuristic)
+- `addSubtitles` — [`packages/core/src/app-commands/addSubtitles.ts`](../packages/core/src/app-commands/addSubtitles.ts)
+- `deleteFolder` — [`packages/core/src/app-commands/deleteFolder.ts`](../packages/core/src/app-commands/deleteFolder.ts)
 
 **Source in media-sync:** `packages/sync-anime-and-manga/src/processAnimeSubtitles.ts`. media-sync builds the body programmatically as `MediaToolsSequenceBody` and POSTs JSON; the YAML below is the equivalent pasted into the builder.
 
@@ -129,7 +129,7 @@ The cleanup `deleteFolder` runs *inside* the sequence as the last step rather th
 
 **Underlying commands (additional):**
 
-- `reorderTracks` — [`src/app-commands/reorderTracks.ts`](../src/app-commands/reorderTracks.ts)
+- `reorderTracks` — [`packages/core/src/app-commands/reorderTracks.ts`](../packages/core/src/app-commands/reorderTracks.ts)
 
 **Source in media-sync:** the `reorderSteps` array in `processAnimeSubtitles.ts` is conditionally spread into the main `steps` array when `subtitlesTrackIndexes.length > 0`. The decision lives in the caller — the YAML itself has no `if`/`when` predicate (see README's "Resolution rules"). To run with reordering, splice these two step entries (a fragment of the `steps:` list) in **between** `copyBackFiltered` and `extractSubs` in example 1:
 
@@ -163,7 +163,7 @@ The cleanup `deleteFolder` runs *inside* the sequence as the last step rather th
 
 **Underlying commands:**
 
-- `modifySubtitleMetadata` — [`src/app-commands/modifySubtitleMetadata.ts`](../src/app-commands/modifySubtitleMetadata.ts) (no-ops on empty `rules`)
+- `modifySubtitleMetadata` — [`packages/core/src/app-commands/modifySubtitleMetadata.ts`](../packages/core/src/app-commands/modifySubtitleMetadata.ts) (no-ops on empty `rules`)
 - Rule type definitions — `src/tools/assTypes.ts`
 - See also [`docs/dsl/subtitle-coverage.md`](./dsl/subtitle-coverage.md) — TODO: pending W16
 
@@ -210,7 +210,7 @@ If `rules` is empty or missing, `modifySubtitleMetadata` logs a no-op and return
 
 ## Pointers
 
-- Full sequence runner reference: [MANIFEST.md § Sequence Runner](../MANIFEST.md#sequence-runner--multi-step-pipelines-as-yaml).
+- Full sequence runner reference: [REST API § Sequence Runner](api.md#sequence-runner).
 - Companion runnable file for example 1: [`examples/process-anime-subtitles.yaml`](../examples/process-anime-subtitles.yaml) (includes a `curl` invocation in its top-of-file comment).
 - Parallel-group example: [`examples/parallel-extract-and-info.yaml`](../examples/parallel-extract-and-info.yaml) — demonstrates `kind: group` + `isParallel: true`.
 - Command catalogue: `GET /doc` on a running server returns the OpenAPI spec, which lists every command's request schema and any named outputs (used by `output: <name>` references).
