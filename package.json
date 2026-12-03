@@ -61,7 +61,6 @@
     "@vitest/browser": "^4.1.12",
     "@vitest/browser-playwright": "^4.1.12",
     "@vitest/ui": "^4.1.12",
-    "@yarnpkg/sdks": "^3.2.3",
     "cpx2": "^8.0.2",
     "esbuild": "^0.28.1",
     "eslint": "^10.3.0",
