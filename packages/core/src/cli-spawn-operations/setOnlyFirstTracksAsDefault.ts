@@ -26,13 +26,15 @@ export const setOnlyFirstTracksAsDefault = ({
   getMkvInfo(filePath).pipe(
     concatMap(({ tracks }) =>
       combineLatest([
-        // Does this file have subtitles?
-        // We're assuming it has video and audio.
+        // Which track types does this file have? A still gallery has
+        // video and no audio, and an edit naming a track type the file
+        // lacks makes mkvpropedit refuse the WHOLE edit, so each
+        // `--edit track:<type>1` below is added only for a type that
+        // exists.
         from(tracks).pipe(
-          filter(({ type }) => type === "subtitles"),
-          map(() => true),
-          endWith(false),
-          take(1),
+          map(({ type }) => type),
+          toArray(),
+          map((trackTypes) => new Set(trackTypes)),
         ),
 
         // Are all first tracks marked as default?
@@ -64,14 +66,16 @@ export const setOnlyFirstTracksAsDefault = ({
         take(1),
         map(
           ([
-            hasSubtitles,
+            trackTypes,
             hasCorrectFirstTracks,
             wrongDefaultTracks,
           ]) => ({
+            hasAudio: trackTypes.has("audio"),
             hasCorrectDefaultTracks:
               hasCorrectFirstTracks &&
               wrongDefaultTracks.length === 0,
-            hasSubtitles,
+            hasSubtitles: trackTypes.has("subtitles"),
+            hasVideo: trackTypes.has("video"),
             wrongDefaultTracks,
           }),
         ),
@@ -79,8 +83,10 @@ export const setOnlyFirstTracksAsDefault = ({
     ),
     concatMap(
       ({
-        hasSubtitles,
+        hasAudio,
         hasCorrectDefaultTracks,
+        hasSubtitles,
+        hasVideo,
         wrongDefaultTracks,
       }) =>
         hasCorrectDefaultTracks
@@ -100,18 +106,26 @@ export const setOnlyFirstTracksAsDefault = ({
                   ]),
 
                 // Video
-                "--edit",
-                `track:v1`,
+                ...(hasVideo
+                  ? [
+                      "--edit",
+                      `track:v1`,
 
-                "--set",
-                "flag-default=1",
+                      "--set",
+                      "flag-default=1",
+                    ]
+                  : []),
 
                 // Audio
-                "--edit",
-                `track:a1`,
+                ...(hasAudio
+                  ? [
+                      "--edit",
+                      `track:a1`,
 
-                "--set",
-                "flag-default=1",
+                      "--set",
+                      "flag-default=1",
+                    ]
+                  : []),
 
                 // Subtitles
                 ...(hasSubtitles
