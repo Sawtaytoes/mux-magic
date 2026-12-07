@@ -306,8 +306,9 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.isDocsOnly != 'true'
     permissions: { contents: read, statuses: write, pull-requests: write }
-    uses: Sawtaytoes/charcuterie/.github/workflows/shared-vrt.yml@workflows-v1
+    uses: Sawtaytoes/charcuterie/.github/workflows/shared-vrt.yml@vrt/recycle-page-every-n-shots
     with:
+      charcuterieRef: vrt/recycle-page-every-n-shots
       buildCommand: pnpm build:tools && pnpm --filter @mux-magic/web build:storybook
       storybookStaticDirs: packages/web/storybook-static
       storybookSchemeGlobal: scheme
@@ -321,7 +322,7 @@ jobs:
       # PR run: 182 "Page crashed" shots). Measured locally over the full
       # 912 shots: concurrency 4 peaked at 11.6 GB, 2 at 6.8 GB, 1 at
       # 4.7 GB in about 14 minutes.
-      storybookConcurrency: 1
+      storybookConcurrency: 4
       # Each is excluded because it has nothing stable to shoot:
       #   - the four render `null` by design (an empty result or a hidden
       #     field), so the story root never gets a child and the capture
