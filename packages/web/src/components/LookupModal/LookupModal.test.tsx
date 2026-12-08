@@ -127,47 +127,56 @@ describe("LookupModal initial focus", () => {
   // frame, so this holds every frame back to reproduce that load.
   const LATE_FRAME_MILLISECONDS = 200
 
-  // Each delayed frame's timer id, until that frame has run.
-  const pendingFrameIds = new Set<number>()
-  const ranFrameCount = { current: 0 }
+  // Each delayed frame, by the frame id the mock handed out, mapped to
+  // its timer id until it has run. Mocked ids start far above any
+  // native frame id, so a native id from an earlier test is never
+  // mistaken for one of these.
+  const pendingFrames = new Map<number, number>()
+  const frameCounts = { nextFrameId: 1_000_000_000, ran: 0 }
 
   const delayAnimationFrames = () => {
+    const nativeCancelAnimationFrame =
+      window.cancelAnimationFrame.bind(window)
     vi.spyOn(
       window,
       "requestAnimationFrame",
     ).mockImplementation((callback) => {
-      const frameId = window.setTimeout(() => {
-        pendingFrameIds.delete(frameId)
-        ranFrameCount.current += 1
+      const frameId = frameCounts.nextFrameId
+      frameCounts.nextFrameId += 1
+      const timerId = window.setTimeout(() => {
+        pendingFrames.delete(frameId)
+        frameCounts.ran += 1
         callback(performance.now())
       }, LATE_FRAME_MILLISECONDS)
-      pendingFrameIds.add(frameId)
+      pendingFrames.set(frameId, timerId)
       return frameId
     })
     vi.spyOn(
       window,
       "cancelAnimationFrame",
     ).mockImplementation((frameId) => {
-      pendingFrameIds.delete(frameId)
-      window.clearTimeout(frameId)
+      const timerId = pendingFrames.get(frameId)
+      if (timerId === undefined) {
+        nativeCancelAnimationFrame(frameId)
+        return
+      }
+      pendingFrames.delete(frameId)
+      window.clearTimeout(timerId)
     })
   }
 
   // Waits until a delayed frame has run and none is left, so the
   // assertion comes after the focus manager's frame however long the
-  // browser took to queue it.
+  // browser took to queue it. It keeps the suite's configured timeout.
   const waitForDelayedFrames = () =>
-    waitFor(
-      () => {
-        expect(ranFrameCount.current).toBeGreaterThan(0)
-        expect(pendingFrameIds.size).toBe(0)
-      },
-      { timeout: LATE_FRAME_MILLISECONDS * 10 },
-    )
+    waitFor(() => {
+      expect(frameCounts.ran).toBeGreaterThan(0)
+      expect(pendingFrames.size).toBe(0)
+    })
 
   test("focuses the search input, not the Close button, when animation frames run late", async () => {
-    pendingFrameIds.clear()
-    ranFrameCount.current = 0
+    pendingFrames.clear()
+    frameCounts.ran = 0
     delayAnimationFrames()
     const store = createStore()
     store.set(lookupModalAtom, baseState)
