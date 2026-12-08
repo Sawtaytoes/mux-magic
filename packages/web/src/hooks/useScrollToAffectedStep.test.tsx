@@ -249,6 +249,15 @@ describe("useScrollToAffectedStep", () => {
 
     renderWithStore(store)
 
+    // `runWithViewTransition` skips the browser's transition in a hidden
+    // document. Each Vitest session runs in its own Playwright context
+    // with one visible page. If a harness change ever hides it, this
+    // names the cause instead of the call count below.
+    expect(
+      document.visibilityState,
+      "the test page must be visible to run a real View Transition",
+    ).toBe("visible")
+
     await userEvent.click(
       screen.getByRole("button", { name: "Undo" }),
     )
