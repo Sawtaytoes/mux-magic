@@ -33,7 +33,7 @@ All runs: the 922-shot capture (461 stories x 2 schemes) at four pages, Playwrig
 | Runner, run 47956534823 | `1cc8fe7` (released `workflows-v1`) | 25 shots (default) | 2.68 GiB | 9m45s | 922/922, 0 changed |
 | Runner, run 47951773954 | `bd0774e` (pre-release) | 25 shots | 2.62 GiB | 9m10s | 922/922, 0 changed |
 | Runner, run 47945701442 | `a697de9` (pre-release) | 50 shots | 3.48 GiB | 9m28s | 922/922, 0 changed |
-| Runner, run 47947761197 | `65ee38a` of this repo, Charcuterie `a697de9` (pre-release) | never (each of the four workers kept one page all run) | 5.21 GiB | 9m10s | 922/922, 0 changed |
+| Runner, run 47947761197 | `a697de9` (pre-release) | never (each of the four workers kept one page all run) | 5.21 GiB | 9m10s | 922/922, 0 changed |
 
 The pre-release revisions differ from the release only in how the page pool handles failures (bounded page opens and closes, and stopping cleanly); the page-replacement schedule is the same.
 
