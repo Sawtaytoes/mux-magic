@@ -2,6 +2,8 @@ import { join } from "node:path"
 import { createVitestConfig } from "@charcuterie/vitest-config"
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin"
 
+import { createWindowInstances } from "./vitestWindowInstances.js"
+
 /*
  * A Vitest project does NOT inherit the root config's `test` options, so
  * the shared CI-aware budget only reaches this suite if the project
@@ -9,9 +11,10 @@ import { storybookTest } from "@storybook/addon-vitest/vitest-plugin"
  * the measurement.
  *
  * The factory also supplies the chromium-through-Playwright browser
- * block this file used to spell out. It is not repeated here: Vite's
- * `mergeConfig` CONCATENATES arrays, so naming `instances` again would
- * ask for two chromium instances and run every story twice.
+ * block this file used to spell out. The four windows are named here
+ * only to give each its own failure-screenshot directory (see
+ * `vitestWindowInstances.ts`); the factory REPLACES its default list
+ * with this one rather than concatenating the two.
  */
 export default createVitestConfig({
   plugins: [
@@ -43,6 +46,9 @@ export default createVitestConfig({
       "**/dist/**",
       "**/*.mdx",
     ],
+    browser: {
+      instances: createWindowInstances("storybook"),
+    },
   },
   // Mirror the include list from vitest.config.ts. Storybook tests render
   // the same React components and hit the same React-compiler-runtime path,

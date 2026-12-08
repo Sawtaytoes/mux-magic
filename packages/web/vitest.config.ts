@@ -6,6 +6,7 @@ import react, {
 } from "@vitejs/plugin-react"
 
 import { optimizeDepsInclude } from "./optimizeDeps.js"
+import { createWindowInstances } from "./vitestWindowInstances.js"
 
 /*
  * A Vitest project does NOT inherit the root config's `test` options, so
@@ -14,9 +15,10 @@ import { optimizeDepsInclude } from "./optimizeDeps.js"
  * the measurement.
  *
  * The factory also supplies the chromium-through-Playwright browser
- * block this file used to spell out. It is not repeated here: Vite's
- * `mergeConfig` CONCATENATES arrays, so naming `instances` again would
- * ask for two chromium instances and run the whole suite twice.
+ * block this file used to spell out. The four windows are named here
+ * only to give each its own failure-screenshot directory (see
+ * `vitestWindowInstances.ts`); the factory REPLACES its default list
+ * with this one rather than concatenating the two.
  */
 export default createVitestConfig({
   plugins: [
@@ -39,6 +41,7 @@ export default createVitestConfig({
       "src/__build-budget__/**",
     ],
     setupFiles: ["./vitest.setup.ts"],
+    browser: { instances: createWindowInstances("web") },
   },
   /**
    * The list itself lives in `./optimizeDeps.js`, because the CI check
