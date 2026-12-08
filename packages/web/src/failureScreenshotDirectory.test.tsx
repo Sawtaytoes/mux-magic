@@ -5,7 +5,7 @@ import { commands, page } from "vitest/browser"
 // Not a visual test: it never compares pictures. It reads where this
 // window saves a screenshot, which is the path a failure screenshot
 // uses, because four windows sharing one path can hang the whole run.
-// See `vitestWindowInstances.ts`.
+// See `screenshotsDirectory` in `vitest.config.ts`.
 test("each window saves screenshots in its own directory", async () => {
   render(<p>window screenshot path</p>)
   await expect
