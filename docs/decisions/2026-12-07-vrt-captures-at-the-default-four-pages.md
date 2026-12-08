@@ -5,7 +5,7 @@
 - **Type:** infra
 - **Supersedes:** the `storybookConcurrency: 1` paragraph of [VRT shoots every Storybook story in both schemes](2026-09-25-vrt-shoots-every-storybook-story-in-both-schemes.md). The rest of that record stands.
 - **Superseded by:** —
-- **Source:** Docket task `task_x5mphoj9mui2cvrd`; Charcuterie PR #477 (the capture opens a fresh page every 25 shots), released on `workflows-v1` at `1cc8fe7`; this repo's PR #345.
+- **Source:** Charcuterie PR #477 (the capture opens a fresh page every 25 shots), released on `workflows-v1` at `1cc8fe7`; this repo's PR #345.
 
 ## Decision
 
@@ -35,10 +35,10 @@ All runs: the 922-shot capture (461 stories x 2 schemes) at four pages, Playwrig
 | Runner, run 47945701442 | `a697de9` (pre-release) | 50 shots | 3.48 GiB | 9m28s | 922/922, 0 changed |
 | Runner, run 47947761197 | `a697de9` (pre-release) | never (each of the four workers kept one page all run) | 5.21 GiB | 9m10s | 922/922, 0 changed |
 
-The pre-release revisions differ from the release only in how the page pool handles failures (bounded page opens and closes, and stopping cleanly); the page-replacement schedule is the same.
+Each row's settings are the ones its run logged. Between the pre-release revisions and the release, the page pool's failure handling changed (bounded page opens and closes, stopping cleanly), the default moved from 50 to 25 shots per page, and the shared workflows' actions were pinned to commit SHAs.
 
 Local runs at four pages on Charcuterie `a697de9`/`10bf080` (2 CPUs; peak resident memory summed over the capture's process tree, a different metric from the runner's cgroup peak): never 5.83 GB, every 50 shots 4.09 GB, every 25 shots 2.91 GB, in 569 s, 547 s, and 569 s.
 
 The September OOM (11.6 GB locally at four pages, same process-tree metric) did not reproduce on this Chromium even with no page replacement, but that runner run left 2.8 GiB of headroom, and the released default leaves 5.3 GiB.
 
-The `LookupModal` stories race their initial focus between the close button and the search input. One or two of those shots per full local run caught the close button, with or without page replacement. That is 0.125% of the image, under the 2% threshold. It is tracked in Docket as `task_samcif79mxdxtt71`.
+The `LookupModal` stories race their initial focus between the close button and the search input. One or two of those shots per full local run caught the close button, with or without page replacement. That is 0.125% of the image, under the 2% threshold. Making that story's initial focus deterministic is a separate follow-up.
