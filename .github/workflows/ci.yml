@@ -323,7 +323,6 @@ jobs:
       # 912 shots: concurrency 4 peaked at 11.6 GB, 2 at 6.8 GB, 1 at
       # 4.7 GB in about 14 minutes.
       storybookConcurrency: 4
-      storybookShotsPerPage: "0"
       # Each is excluded because it has nothing stable to shoot:
       #   - the four render `null` by design (an empty result or a hidden
       #     field), so the story root never gets a child and the capture
