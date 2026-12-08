@@ -270,8 +270,8 @@ importers:
         specifier: ^1.0.0
         version: 1.0.0
       '@charcuterie/vitest-config':
-        specifier: ^2.0.0
-        version: 2.0.0(@vitest/browser-playwright@4.1.12)(@vitest/browser@4.1.12(msw@2.14.5(@types/node@25.6.2)(typescript@6.0.3))(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.21.0)(yaml@2.8.4))(vitest@4.1.12))(playwright@1.61.1)(vitest@4.1.12)
+        specifier: ^2.2.0
+        version: 2.2.0(@vitest/browser-playwright@4.1.12)(@vitest/browser@4.1.12(msw@2.14.5(@types/node@25.6.2)(typescript@6.0.3))(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.21.0)(yaml@2.8.4))(vitest@4.1.12))(playwright@1.61.1)(vitest@4.1.12)
       '@mux-magic/web':
         specifier: workspace:*
         version: link:packages/web
@@ -669,8 +669,8 @@ importers:
         specifier: ^1.1.0
         version: 1.1.0(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.21.0)(yaml@2.8.4))
       '@charcuterie/vitest-config':
-        specifier: ^2.0.0
-        version: 2.0.0(@vitest/browser-playwright@4.1.12)(@vitest/browser@4.1.12(msw@2.14.5(@types/node@25.6.2)(typescript@6.0.3))(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.21.0)(yaml@2.8.4))(vitest@4.1.12))(playwright@1.61.1)(vitest@4.1.12)
+        specifier: ^2.2.0
+        version: 2.2.0(@vitest/browser-playwright@4.1.12)(@vitest/browser@4.1.12(msw@2.14.5(@types/node@25.6.2)(typescript@6.0.3))(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.21.0)(yaml@2.8.4))(vitest@4.1.12))(playwright@1.61.1)(vitest@4.1.12)
       '@mux-magic/api':
         specifier: workspace:*
         version: link:../api
@@ -1135,8 +1135,8 @@ packages:
     peerDependencies:
       vite: ^8.1.6
 
-  '@charcuterie/vitest-config@2.0.0':
-    resolution: {integrity: sha512-pllIxgvddka7UtdsysHyrxQv/Cw3XTi8FPhKm9yDYKLkaMoz8cuZg3R+OrvlBCWsRlyCvfbXrZwuagnARd7OEw==}
+  '@charcuterie/vitest-config@2.2.0':
+    resolution: {integrity: sha512-OEiIAjaw/fKI0UbUXsvPaeD+4EJ/aUaae1SVXvClmvXtjvpMRA7b5Sq7CiM9/PclF8WOrN/hpxFp7vsTqgFbVQ==}
     hasBin: true
     peerDependencies:
       '@vitest/browser': '>=3'
@@ -6262,7 +6262,7 @@ snapshots:
 
   '@charcuterie/playwright-config@2.0.0(@playwright/test@1.61.1)(@vitest/browser-playwright@4.1.12)(@vitest/browser@4.1.12(msw@2.14.5(@types/node@25.6.2)(typescript@6.0.3))(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.21.0)(yaml@2.8.4))(vitest@4.1.12))(playwright@1.61.1)(vitest@4.1.12)':
     dependencies:
-      '@charcuterie/vitest-config': 2.0.0(@vitest/browser-playwright@4.1.12)(@vitest/browser@4.1.12(msw@2.14.5(@types/node@25.6.2)(typescript@6.0.3))(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.21.0)(yaml@2.8.4))(vitest@4.1.12))(playwright@1.61.1)(vitest@4.1.12)
+      '@charcuterie/vitest-config': 2.2.0(@vitest/browser-playwright@4.1.12)(@vitest/browser@4.1.12(msw@2.14.5(@types/node@25.6.2)(typescript@6.0.3))(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.21.0)(yaml@2.8.4))(vitest@4.1.12))(playwright@1.61.1)(vitest@4.1.12)
       '@playwright/test': 1.61.1
     transitivePeerDependencies:
       - '@vitest/browser'
@@ -6318,7 +6318,7 @@ snapshots:
     dependencies:
       vite: 8.4.1(@types/node@25.6.2)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.21.0)(yaml@2.8.4)
 
-  '@charcuterie/vitest-config@2.0.0(@vitest/browser-playwright@4.1.12)(@vitest/browser@4.1.12(msw@2.14.5(@types/node@25.6.2)(typescript@6.0.3))(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.21.0)(yaml@2.8.4))(vitest@4.1.12))(playwright@1.61.1)(vitest@4.1.12)':
+  '@charcuterie/vitest-config@2.2.0(@vitest/browser-playwright@4.1.12)(@vitest/browser@4.1.12(msw@2.14.5(@types/node@25.6.2)(typescript@6.0.3))(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.21.0)(yaml@2.8.4))(vitest@4.1.12))(playwright@1.61.1)(vitest@4.1.12)':
     dependencies:
       '@vitest/browser': 4.1.12(msw@2.14.5(@types/node@25.6.2)(typescript@6.0.3))(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.21.0)(yaml@2.8.4))(vitest@4.1.12)
       '@vitest/browser-playwright': 4.1.12(msw@2.14.5(@types/node@25.6.2)(typescript@6.0.3))(playwright@1.61.1)(vite@8.4.1(@types/node@25.6.2)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.21.0)(yaml@2.8.4))(vitest@4.1.12)
