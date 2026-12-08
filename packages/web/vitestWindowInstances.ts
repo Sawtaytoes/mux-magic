@@ -20,6 +20,9 @@ import { createViewportInstances } from "@charcuterie/vitest-config"
  *
  * Vitest 5.1.2 puts the project name in the path itself
  * (vitest-dev/vitest#12042); this helper can go with the move to it.
+ * Skip 5.0 through 5.1.1: they save failure screenshots under
+ * `attachmentsDir`, ignore `screenshotDirectory`, and share one path
+ * again, while the test beside this file would still pass.
  */
 export const createWindowInstances = (project: string) =>
   createViewportInstances({ project }).map((instance) => ({
