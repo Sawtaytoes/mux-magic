@@ -315,8 +315,8 @@ jobs:
       storybookSchemeAttribute: data-scheme
       # The capture runs its default four pages. It opens a fresh page every
       # 25 shots, so a reused renderer no longer grows past the runner's
-      # 8 GiB: measured peak 2.62 GiB, against 5.21 GiB with one page all
-      # run. Do not go back to one page; see
+      # 8 GiB: measured peak 2.68 GiB, against 5.21 GiB when each of the
+      # four workers kept one page all run. Do not go back to one page; see
       # docs/decisions/2026-12-07-vrt-captures-at-the-default-four-pages.md.
       # Each is excluded because it has nothing stable to shoot:
       #   - the four render `null` by design (an empty result or a hidden
