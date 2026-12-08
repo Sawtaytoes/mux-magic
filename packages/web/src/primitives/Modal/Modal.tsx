@@ -1,4 +1,5 @@
 import { Modal as CharcuterieModal } from "@charcuterie/ui"
+import type { RefObject } from "react"
 
 interface ModalProps {
   isOpen: boolean
@@ -9,6 +10,10 @@ interface ModalProps {
   // surface) — this is where a caller sets the modal's width, so the
   // content inside must NOT paint its own second surface.
   className?: string
+  // The element that takes focus when the modal opens. Without it,
+  // Charcuterie's focus manager focuses the first tabbable element,
+  // which is the Close button on a modal with a header.
+  initialFocus?: RefObject<HTMLElement | null>
 }
 
 // Thin wrapper preserving the app's historical Modal prop API
@@ -21,6 +26,7 @@ export const Modal = ({
   ariaLabel,
   children,
   className,
+  initialFocus,
 }: ModalProps) => {
   return (
     <CharcuterieModal
@@ -28,6 +34,7 @@ export const Modal = ({
       onClose={onClose}
       aria-label={ariaLabel}
       className={className}
+      initialFocus={initialFocus}
     >
       {children}
     </CharcuterieModal>

@@ -2,13 +2,21 @@ import {
   cleanup,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { createStore, Provider } from "jotai"
-import { afterEach, describe, expect, test } from "vitest"
+import {
+  afterEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vitest"
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
 })
 
 import { lookupModalAtom } from "../../components/LookupModal/lookupModalAtom"
@@ -110,5 +118,84 @@ describe("LookupModal", () => {
     expect(
       screen.getByRole("button", { name: "Blu-ray 4K" }),
     ).toBeInTheDocument()
+  })
+})
+
+describe("LookupModal initial focus", () => {
+  // A loaded browser can run the next animation frame long after a
+  // short timer. The dialog's focus manager focuses in an animation
+  // frame, so this holds every frame back to reproduce that load.
+  const LATE_FRAME_MILLISECONDS = 200
+
+  const delayAnimationFrames = () => {
+    vi.spyOn(
+      window,
+      "requestAnimationFrame",
+    ).mockImplementation((callback) =>
+      window.setTimeout(() => {
+        callback(performance.now())
+      }, LATE_FRAME_MILLISECONDS),
+    )
+    vi.spyOn(
+      window,
+      "cancelAnimationFrame",
+    ).mockImplementation((frameId) => {
+      window.clearTimeout(frameId)
+    })
+  }
+
+  const waitPastLateFrames = () =>
+    new Promise((resolve) => {
+      window.setTimeout(
+        resolve,
+        LATE_FRAME_MILLISECONDS * 2,
+      )
+    })
+
+  test("focuses the search input, not the Close button, when animation frames run late", async () => {
+    delayAnimationFrames()
+    const store = createStore()
+    store.set(lookupModalAtom, baseState)
+    renderWithStore(store)
+
+    await waitPastLateFrames()
+
+    expect(
+      screen.getByPlaceholderText("Search…"),
+    ).toHaveFocus()
+  })
+
+  test("focuses the search input after Back from the variant stage", async () => {
+    const store = createStore()
+    store.set(lookupModalAtom, {
+      ...baseState,
+      stage: "variant" as const,
+    })
+    renderWithStore(store)
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /← Back/i }),
+    )
+
+    await waitFor(() => {
+      expect(
+        screen.getByPlaceholderText("Search…"),
+      ).toHaveFocus()
+    })
+  })
+
+  test("keeps the first tabbable element as the initial focus on a stage without the search input", async () => {
+    const store = createStore()
+    store.set(lookupModalAtom, {
+      ...baseState,
+      stage: "variant" as const,
+    })
+    renderWithStore(store)
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /← Back/i }),
+      ).toHaveFocus()
+    })
   })
 })

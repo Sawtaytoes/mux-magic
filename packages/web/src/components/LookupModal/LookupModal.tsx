@@ -27,6 +27,8 @@ export const LookupModal = () => {
   const [state, setState] = useAtom(lookupModalAtom)
   const stateRef = useRef(state)
   stateRef.current = state
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const previousStageRef = useRef(state?.stage)
 
   const update = (patch: Partial<LookupState>) => {
     setState((prev) =>
@@ -64,6 +66,26 @@ export const LookupModal = () => {
       document.removeEventListener("keydown", handleKeyDown)
   }, [])
 
+  // Focus. When the modal opens, the dialog's `initialFocus` puts the
+  // caret in the search input. Focusing it from the search stage on a
+  // timer instead raced the dialog's own initial focus (the Close
+  // button, its first tabbable element), and the Close button won
+  // whenever the browser ran its animation frame after the timer.
+  // The dialog focuses only on open, so a Back to the search stage
+  // focuses the input here, after the input has mounted.
+  const stage = state?.stage
+  useEffect(() => {
+    const previousStage = previousStageRef.current
+    previousStageRef.current = stage
+    if (
+      stage === "search" &&
+      previousStage !== undefined &&
+      previousStage !== "search"
+    ) {
+      searchInputRef.current?.focus()
+    }
+  }, [stage])
+
   const title =
     LOOKUP_TITLES[state?.lookupType ?? "mal"] ?? "Lookup"
   const isGoBackPossible =
@@ -83,6 +105,11 @@ export const LookupModal = () => {
       onClose={close}
       ariaLabel={title}
       className="w-full max-w-lg"
+      // Only the search stage has the input. A modal that opens on a
+      // later stage keeps the default, its first tabbable element.
+      initialFocus={
+        stage === "search" ? searchInputRef : undefined
+      }
     >
       {state && (
         // Layout only — the surface chrome is Charcuterie's Modal box; a
@@ -138,6 +165,7 @@ export const LookupModal = () => {
                 state={state}
                 onUpdate={update}
                 onClose={close}
+                searchInputRef={searchInputRef}
               />
             )}
             {state.stage === "variant" && (
