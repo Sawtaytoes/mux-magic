@@ -19,6 +19,7 @@ If you are an agent: skim this index at the start of any non-trivial task. Befor
 
 | Date decided | Decision | Area | Status |
 | --- | --- | --- | --- |
+| 2026-12-07 | [VRT captures at the default four pages](2026-12-07-vrt-captures-at-the-default-four-pages.md) | infra | Accepted |
 | 2026-11-23 | [MakeMKV is pinned to 1.18.4, a crash fails the job, and MakeMKV never phones home](2026-11-23-makemkv-is-pinned-to-1-18-4-and-never-phones-home.md) | infra | Accepted |
 | 2026-11-14 | [Core writes check every path against the allowed roots](2026-11-14-core-writes-check-every-path-against-the-allowed-roots.md) | core | Accepted |
 | 2026-11-13 | [The API uses the shared Charcuterie write guard](2026-11-13-the-api-uses-the-shared-charcuterie-write-guard.md) | server/api | Accepted |
@@ -31,7 +32,7 @@ If you are an agent: skim this index at the start of any non-trivial task. Befor
 | 2026-10-23 | [SoundCloud artwork comes from oEmbed, by page URL](2026-10-23-soundcloud-artwork-comes-from-oembed-by-page-url.md) | core | Accepted |
 | 2026-09-29 | [Every provider read is network-first, and a cache fallback is reported](2026-09-29-every-provider-read-is-network-first-and-a-cache-fallback-is-reported.md) | core / api / web | Accepted |
 | 2026-09-29 | [The agent redeploys, after confirming no job is live](2026-09-29-the-agent-redeploys-after-confirming-no-job-is-live.md) | process | Accepted |
-| 2026-09-25 | [VRT shoots every Storybook story in both schemes](2026-09-25-vrt-shoots-every-storybook-story-in-both-schemes.md) | infra / web | Accepted |
+| 2026-09-25 | [VRT shoots every Storybook story in both schemes](2026-09-25-vrt-shoots-every-storybook-story-in-both-schemes.md) | infra / web | Accepted; its one-page concurrency is superseded by [2026-12-07](2026-12-07-vrt-captures-at-the-default-four-pages.md) |
 | 2026-09-25 | [`scaleResolution` moves the geometry, not just the PlayRes keys](2026-09-25-scale-resolution-moves-the-geometry-not-just-the-playres-keys.md) | core | Accepted |
 | 2026-09-22 | [The `tsx` source condition is private to this repo](2026-09-22-the-tsx-source-condition-is-private-to-this-repo.md) | infra | Accepted |
 | 2026-09-17 | [Every `tsx` entry point resolves workspace packages from source](2026-09-17-tsx-entry-points-resolve-workspace-packages-from-source.md) | infra | Accepted |
