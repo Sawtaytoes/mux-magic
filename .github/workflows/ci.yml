@@ -306,8 +306,10 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.isDocsOnly != 'true'
     permissions: { contents: read, statuses: write, pull-requests: write }
-    uses: Sawtaytoes/charcuterie/.github/workflows/shared-vrt.yml@workflows-v1
+    uses: Sawtaytoes/charcuterie/.github/workflows/shared-vrt.yml@fix/vrt-wait-for-play-function
     with:
+      # Verification only: runs the capture from the Charcuterie branch.
+      charcuterieRef: fix/vrt-wait-for-play-function
       buildCommand: pnpm build:tools && pnpm --filter @mux-magic/web build:storybook
       storybookStaticDirs: packages/web/storybook-static
       storybookSchemeGlobal: scheme
