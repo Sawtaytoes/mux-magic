@@ -12,7 +12,10 @@ import { storybookTest } from "@storybook/addon-vitest/vitest-plugin"
  * block this file used to spell out, and its four windows. The second
  * argument gives each window its own screenshot directory,
  * `__screenshots__/<instance name>/`. See `screenshotsDirectory` in
- * `@charcuterie/vitest-config`.
+ * `@charcuterie/vitest-config`. `@storybook/addon-vitest` turns failure
+ * screenshots off unless this config sets `screenshotFailures`, so here
+ * the directory is used only by a `page.screenshot()` in a `play`
+ * function.
  */
 export default createVitestConfig(
   {
