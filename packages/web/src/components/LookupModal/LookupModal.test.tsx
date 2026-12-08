@@ -127,38 +127,53 @@ describe("LookupModal initial focus", () => {
   // frame, so this holds every frame back to reproduce that load.
   const LATE_FRAME_MILLISECONDS = 200
 
+  // Each delayed frame's timer id, until that frame has run.
+  const pendingFrameIds = new Set<number>()
+  const ranFrameCount = { current: 0 }
+
   const delayAnimationFrames = () => {
     vi.spyOn(
       window,
       "requestAnimationFrame",
-    ).mockImplementation((callback) =>
-      window.setTimeout(() => {
+    ).mockImplementation((callback) => {
+      const frameId = window.setTimeout(() => {
+        pendingFrameIds.delete(frameId)
+        ranFrameCount.current += 1
         callback(performance.now())
-      }, LATE_FRAME_MILLISECONDS),
-    )
+      }, LATE_FRAME_MILLISECONDS)
+      pendingFrameIds.add(frameId)
+      return frameId
+    })
     vi.spyOn(
       window,
       "cancelAnimationFrame",
     ).mockImplementation((frameId) => {
+      pendingFrameIds.delete(frameId)
       window.clearTimeout(frameId)
     })
   }
 
-  const waitPastLateFrames = () =>
-    new Promise((resolve) => {
-      window.setTimeout(
-        resolve,
-        LATE_FRAME_MILLISECONDS * 2,
-      )
-    })
+  // Waits until a delayed frame has run and none is left, so the
+  // assertion comes after the focus manager's frame however long the
+  // browser took to queue it.
+  const waitForDelayedFrames = () =>
+    waitFor(
+      () => {
+        expect(ranFrameCount.current).toBeGreaterThan(0)
+        expect(pendingFrameIds.size).toBe(0)
+      },
+      { timeout: LATE_FRAME_MILLISECONDS * 10 },
+    )
 
   test("focuses the search input, not the Close button, when animation frames run late", async () => {
+    pendingFrameIds.clear()
+    ranFrameCount.current = 0
     delayAnimationFrames()
     const store = createStore()
     store.set(lookupModalAtom, baseState)
     renderWithStore(store)
 
-    await waitPastLateFrames()
+    await waitForDelayedFrames()
 
     expect(
       screen.getByPlaceholderText("Search…"),

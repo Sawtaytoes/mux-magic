@@ -11,8 +11,7 @@ interface ModalProps {
   // content inside must NOT paint its own second surface.
   className?: string
   // The element that takes focus when the modal opens. Without it,
-  // Charcuterie's focus manager focuses the first tabbable element,
-  // which is the Close button on a modal with a header.
+  // Charcuterie's focus manager focuses the first tabbable element.
   initialFocus?: RefObject<HTMLElement | null>
 }
 
