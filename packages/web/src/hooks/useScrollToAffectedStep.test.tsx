@@ -44,10 +44,10 @@ afterEach(() => {
  * scroll target only after their View Transition finishes. A real
  * transition plays a cross-fade first, and on a loaded host with a
  * large window that took up to 1 second, which is all of `waitFor`'s
- * default budget. So every test that goes through
- * `runWithViewTransition` replaces the transition with one that applies
- * the change at once and settles immediately. `useBuilderActions.test.tsx`
- * still runs undo and redo through a real transition.
+ * default budget. So most tests that go through `runWithViewTransition`
+ * replace the transition with one that applies the change at once and
+ * settles immediately. One undo test keeps the real transition and
+ * awaits its `finished` promise instead of a clock.
  */
 const mockInstantViewTransition = ({
   finished = Promise.resolve(),
@@ -56,15 +56,19 @@ const mockInstantViewTransition = ({
 } = {}) =>
   vi
     .spyOn(document, "startViewTransition")
-    .mockImplementation((update) => {
-      ;(update as () => void)?.()
-      return {
-        ready: Promise.resolve(),
-        updateCallbackDone: Promise.resolve(),
-        finished,
-        skipTransition: () => {},
-      } as unknown as ViewTransition
-    })
+    .mockImplementation(
+      (update) =>
+        ({
+          // Building this property runs the update at once, before the
+          // transition is returned, and settles when the update is done.
+          updateCallbackDone: Promise.resolve(
+            (update as () => void)?.(),
+          ),
+          ready: Promise.resolve(),
+          finished,
+          skipTransition: () => {},
+        }) as unknown as ViewTransition,
+    )
 
 /*
  * Resolves after every scroll the hook has already scheduled has run.
@@ -216,6 +220,55 @@ describe("useScrollToAffectedStep", () => {
     const step7El = document.getElementById("step-step7")
     expect(step7El).not.toBeNull()
     expect(scrollIntoViewSpy.mock.contexts[0]).toBe(step7El)
+  })
+
+  test("scrolls to a step restored by undo after a real View Transition finishes", async () => {
+    const allSteps = [
+      makeStep("stepA"),
+      makeStep("stepB"),
+      makeStep("stepC"),
+    ]
+    const stepsWithoutB = allSteps.filter(
+      (step) => step.id !== "stepB",
+    )
+
+    const store = createStore()
+    store.set(undoStackAtom, [
+      {
+        steps: allSteps,
+        paths: [],
+      },
+    ])
+    store.set(canUndoAtom, true)
+    store.set(stepsAtom, stepsWithoutB)
+    // Calls through to the browser's own transition, and records it.
+    const startViewTransitionSpy = vi.spyOn(
+      document,
+      "startViewTransition",
+    )
+
+    renderWithStore(store)
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Undo" }),
+    )
+    // However long the cross-fade takes, wait for it to finish. A hidden
+    // document applies the change directly, with no transition to await.
+    // A skipped transition rejects `finished`; the hook still scrolls.
+    const transition =
+      startViewTransitionSpy.mock.results.at(0)?.value as
+        | ViewTransition
+        | undefined
+    await transition?.finished.catch(() => {})
+    await waitForScheduledScrolls()
+
+    expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
+    const stepBElement =
+      document.getElementById("step-stepB")
+    expect(stepBElement).not.toBeNull()
+    expect(scrollIntoViewSpy.mock.contexts[0]).toBe(
+      stepBElement,
+    )
   })
 
   test("scrolls with behavior:auto when prefers-reduced-motion is set", async () => {
