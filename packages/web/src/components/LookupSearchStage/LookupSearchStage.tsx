@@ -10,7 +10,7 @@ import type {
   SearchMusicBrainzReleaseResponse,
   SearchTvdbResponse,
 } from "@mux-magic/api/api-types"
-import { useEffect, useRef } from "react"
+import type { RefObject } from "react"
 import { apiBase } from "../../apiBase"
 import type {
   LookupGroup,
@@ -218,20 +218,19 @@ interface LookupSearchStageProps {
   state: LookupState
   onUpdate: (patch: Partial<LookupState>) => void
   onClose: () => void
+  // Owned by `LookupModal`, which focuses this input: as the dialog's
+  // initial focus when it opens, and again on Back from a later stage.
+  searchInputRef?: RefObject<HTMLInputElement | null>
 }
 
 export const LookupSearchStage = ({
   state,
   onUpdate,
   onClose,
+  searchInputRef,
 }: LookupSearchStageProps) => {
   const { setLinkedOrParamValue, setParam } =
     useBuilderActions()
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    setTimeout(() => inputRef.current?.focus(), 50)
-  }, [])
 
   const loadReleasesForFid = async (
     group: LookupGroup,
@@ -331,7 +330,7 @@ export const LookupSearchStage = ({
     <div className="flex flex-col gap-3">
       <div className="flex gap-2">
         <input
-          ref={inputRef}
+          ref={searchInputRef}
           id="lookup-search-input"
           type="text"
           value={state.searchTerm}

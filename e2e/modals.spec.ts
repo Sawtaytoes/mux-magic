@@ -361,10 +361,13 @@ test.describe("LookupModal", () => {
     await expect(page.locator("#lookup-title")).toHaveText(
       "Look up MAL ID",
     )
-    // Search stage shows a search input.
-    await expect(
-      page.locator("#lookup-body").getByRole("textbox"),
-    ).toBeVisible()
+    // Search stage shows a search input, and a keyboard user lands
+    // in it rather than on the dialog's Close button.
+    const searchInput = page
+      .locator("#lookup-body")
+      .getByRole("textbox")
+    await expect(searchInput).toBeVisible()
+    await expect(searchInput).toBeFocused()
   })
 
   test("Escape closes LookupModal", async ({ page }) => {
