@@ -1,10 +1,13 @@
 # 2026-09-25 — VRT shoots every Storybook story in both schemes
 
-- **Status:** Accepted
+> [!WARNING]
+> The `storybookConcurrency: 1` paragraph below is superseded. The shared capture now opens a fresh page every 25 shots, and the job runs the default four pages: [VRT captures at the default four pages](2026-12-07-vrt-captures-at-the-default-four-pages.md). The rest of this record stands.
+
+- **Status:** Accepted; the one-page concurrency is superseded by [2026-12-07](2026-12-07-vrt-captures-at-the-default-four-pages.md)
 - **Date:** 2026-09-25
 - **Type:** infra
 - **Supersedes:** —
-- **Superseded by:** —
+- **Superseded by:** [VRT captures at the default four pages](2026-12-07-vrt-captures-at-the-default-four-pages.md) (concurrency only)
 - **Source:** fleet rule that every owned Charcuterie app runs VRT (agentic
   `docs/decisions/2026-09-25-every-owned-charcuterie-app-runs-vrt.md`); PR `ci/vrt`.
 
