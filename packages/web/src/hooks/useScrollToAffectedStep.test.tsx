@@ -2,7 +2,6 @@ import {
   cleanup,
   render,
   screen,
-  waitFor,
 } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import {
@@ -21,7 +20,9 @@ import {
 } from "vitest"
 import { isGroup } from "../jobs/sequenceUtils"
 import {
+  canRedoAtom,
   canUndoAtom,
+  redoStackAtom,
   scrollToStepAtom,
   undoStackAtom,
 } from "../state/historyAtoms"
@@ -35,6 +36,54 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
 })
+
+/*
+ * These tests wait on the ORDER of events, never on a clock.
+ *
+ * The hook scrolls in an animation frame. Undo, redo, and paste set the
+ * scroll target only after their View Transition finishes. A real
+ * transition plays a cross-fade first, and on a loaded host with a
+ * large window that took up to 1 second, which is all of `waitFor`'s
+ * default budget. So every test that goes through
+ * `runWithViewTransition` replaces the transition with one that applies
+ * the change at once and settles immediately. `useBuilderActions.test.tsx`
+ * still runs undo and redo through a real transition.
+ */
+const mockInstantViewTransition = ({
+  finished = Promise.resolve(),
+}: {
+  finished?: Promise<void>
+} = {}) =>
+  vi
+    .spyOn(document, "startViewTransition")
+    .mockImplementation((update) => {
+      ;(update as () => void)?.()
+      return {
+        ready: Promise.resolve(),
+        updateCallbackDone: Promise.resolve(),
+        finished,
+        skipTransition: () => {},
+      } as unknown as ViewTransition
+    })
+
+/*
+ * Resolves after every scroll the hook has already scheduled has run.
+ * The zero-length timeout is an ordering step, not a delay: a task runs
+ * only after all pending promise callbacks, so a transition's `.then`
+ * has set the scroll target and the hook has requested its frame. The
+ * browser runs animation-frame callbacks in the order they were
+ * requested, so the frame requested here runs after the hook's.
+ */
+const waitForScheduledScrolls = async () => {
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 0)
+  })
+  await new Promise<void>((resolve) => {
+    requestAnimationFrame(() => {
+      resolve()
+    })
+  })
+}
 
 const makeStep = (id: string): Step => ({
   id,
@@ -154,17 +203,16 @@ describe("useScrollToAffectedStep", () => {
     ])
     store.set(canUndoAtom, true)
     store.set(stepsAtom, stepsWithoutStep7)
+    mockInstantViewTransition()
 
     renderWithStore(store)
 
     await userEvent.click(
       screen.getByRole("button", { name: "Undo" }),
     )
+    await waitForScheduledScrolls()
 
-    await waitFor(() => {
-      expect(scrollIntoViewSpy).toHaveBeenCalled()
-    })
-
+    expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
     const step7El = document.getElementById("step-step7")
     expect(step7El).not.toBeNull()
     expect(scrollIntoViewSpy.mock.contexts[0]).toBe(step7El)
@@ -184,26 +232,25 @@ describe("useScrollToAffectedStep", () => {
     store.set(canUndoAtom, true)
     store.set(stepsAtom, stepsWithoutB)
 
-    const matchMediaMock = vi.fn().mockReturnValue({
+    // A spy, not a redefined property, so `vi.restoreAllMocks` puts the
+    // real `matchMedia` back for the tests after this one.
+    vi.spyOn(window, "matchMedia").mockReturnValue({
       matches: true,
       addListener: vi.fn(),
       removeEventListener: vi.fn(),
-    })
-    Object.defineProperty(window, "matchMedia", {
-      writable: true,
-      value: matchMediaMock,
-    })
+    } as unknown as MediaQueryList)
+    mockInstantViewTransition()
 
     renderWithStore(store)
     await userEvent.click(
       screen.getByRole("button", { name: "Undo" }),
     )
+    await waitForScheduledScrolls()
 
-    await waitFor(() => {
-      expect(scrollIntoViewSpy).toHaveBeenCalledWith({
-        behavior: "auto",
-        block: "center",
-      })
+    expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
+    expect(scrollIntoViewSpy).toHaveBeenCalledWith({
+      behavior: "auto",
+      block: "center",
     })
   })
 
@@ -218,16 +265,17 @@ describe("useScrollToAffectedStep", () => {
     ])
     store.set(canUndoAtom, true)
     store.set(stepsAtom, steps)
+    mockInstantViewTransition()
 
     renderWithStore(store)
 
     await userEvent.click(
       screen.getByRole("button", { name: "Undo" }),
     )
+    await waitForScheduledScrolls()
 
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, 50)
-    })
+    // The undo ran: without this, a click that did nothing would pass.
+    expect(store.get(stepsAtom)).toEqual([])
     expect(scrollIntoViewSpy).not.toHaveBeenCalled()
   })
 
@@ -246,9 +294,9 @@ describe("useScrollToAffectedStep", () => {
       }),
     )
 
-    await waitFor(() => {
-      expect(scrollIntoViewSpy).toHaveBeenCalled()
-    })
+    await waitForScheduledScrolls()
+
+    expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
 
     const items = store.get(stepsAtom)
     const newStep = items[items.length - 1] as Step
@@ -274,9 +322,9 @@ describe("useScrollToAffectedStep", () => {
       }),
     )
 
-    await waitFor(() => {
-      expect(scrollIntoViewSpy).toHaveBeenCalled()
-    })
+    await waitForScheduledScrolls()
+
+    expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
 
     // The scroll target should be the new step inside the group, not
     // the group container itself.
@@ -314,9 +362,9 @@ describe("useScrollToAffectedStep", () => {
       }),
     )
 
-    await waitFor(() => {
-      expect(scrollIntoViewSpy).toHaveBeenCalled()
-    })
+    await waitForScheduledScrolls()
+
+    expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
 
     const updatedGroup = store.get(stepsAtom)[0] as Group
     const newStep =
@@ -344,20 +392,7 @@ describe("useScrollToAffectedStep", () => {
       navigator.clipboard,
       "readText",
     ).mockResolvedValue(pastedYaml)
-    // pasteCardAt wraps the state update in startViewTransition.
-    // Mock so the callback runs immediately (mirrors GroupCard.test).
-    vi.spyOn(
-      document,
-      "startViewTransition",
-    ).mockImplementation((fn) => {
-      ;(fn as () => void)?.()
-      return {
-        ready: Promise.resolve(),
-        updateCallbackDone: Promise.resolve(),
-        finished: Promise.resolve(),
-        skipTransition: () => {},
-      } as unknown as ViewTransition
-    })
+    mockInstantViewTransition()
 
     const store = createStore()
     store.set(stepsAtom, [makeStep("existing")])
@@ -368,9 +403,9 @@ describe("useScrollToAffectedStep", () => {
       screen.getByRole("button", { name: "Paste At End" }),
     )
 
-    await waitFor(() => {
-      expect(scrollIntoViewSpy).toHaveBeenCalled()
-    })
+    await waitForScheduledScrolls()
+
+    expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
 
     // The first pasted step (pasted_one) should be the scroll target.
     // loadYamlFromText preserves source ids when they don't collide
@@ -399,18 +434,7 @@ describe("useScrollToAffectedStep", () => {
       navigator.clipboard,
       "readText",
     ).mockResolvedValue(pastedYaml)
-    vi.spyOn(
-      document,
-      "startViewTransition",
-    ).mockImplementation((fn) => {
-      ;(fn as () => void)?.()
-      return {
-        ready: Promise.resolve(),
-        updateCallbackDone: Promise.resolve(),
-        finished: Promise.resolve(),
-        skipTransition: () => {},
-      } as unknown as ViewTransition
-    })
+    mockInstantViewTransition()
 
     const store = createStore()
     store.set(stepsAtom, [makeStep("existing")])
@@ -421,9 +445,9 @@ describe("useScrollToAffectedStep", () => {
       screen.getByRole("button", { name: "Paste At End" }),
     )
 
-    await waitFor(() => {
-      expect(scrollIntoViewSpy).toHaveBeenCalled()
-    })
+    await waitForScheduledScrolls()
+
+    expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
 
     // For a top-level group paste the scroll target should descend into
     // the group's first child (the group container has no `#step-<id>`).
@@ -450,22 +474,11 @@ describe("useScrollToAffectedStep", () => {
     // Hold the view transition open until the test releases it. This
     // simulates the real-world race: paste's transition is still
     // animating when the user clicks "+ step".
-    let releaseFinished: () => void = () => {}
-    const finishedPromise = new Promise<void>((resolve) => {
-      releaseFinished = resolve
-    })
-    vi.spyOn(
-      document,
-      "startViewTransition",
-    ).mockImplementation((fn) => {
-      ;(fn as () => void)?.()
-      return {
-        ready: Promise.resolve(),
-        updateCallbackDone: Promise.resolve(),
-        finished: finishedPromise,
-        skipTransition: () => {},
-      } as unknown as ViewTransition
-    })
+    const {
+      promise: finishedPromise,
+      resolve: releaseFinished,
+    } = Promise.withResolvers<void>()
+    mockInstantViewTransition({ finished: finishedPromise })
 
     const store = createStore()
     store.set(stepsAtom, [makeStep("existing")])
@@ -475,14 +488,12 @@ describe("useScrollToAffectedStep", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Paste At End" }),
     )
-    // Wait for the paste to apply its DOM mutation but NOT for the
-    // (still pending) finishedPromise → so its scroll trigger is queued.
-    await waitFor(() => {
-      const ids = store
-        .get(stepsAtom)
-        .map((item) => item.id)
-      expect(ids).toContain("pasted_one")
-    })
+    // The paste has applied its DOM mutation, but its scroll trigger
+    // waits on the still-pending finishedPromise.
+    await waitForScheduledScrolls()
+    expect(
+      store.get(stepsAtom).map((item) => item.id),
+    ).toContain("pasted_one")
     expect(scrollIntoViewSpy).not.toHaveBeenCalled()
 
     // Now the user clicks "+ step" while the paste transition is
@@ -493,10 +504,9 @@ describe("useScrollToAffectedStep", () => {
       }),
     )
 
-    // The insert's scroll fires immediately (rAF, no transition wait).
-    await waitFor(() => {
-      expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
-    })
+    // The insert's scroll fires in the next frame (no transition wait).
+    await waitForScheduledScrolls()
+    expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
     const insertTarget = scrollIntoViewSpy.mock
       .contexts[0] as HTMLElement
     expect(insertTarget.id).toMatch(
@@ -506,10 +516,8 @@ describe("useScrollToAffectedStep", () => {
     // Now release the paste transition. Its delayed scroll trigger
     // must NOT override the insert that happened in the meantime.
     releaseFinished()
-    // Give the .then chain + any rAF a chance to run.
-    await new Promise<void>((resolve) =>
-      setTimeout(resolve, 50),
-    )
+    // Let the .then chain run, and any frame it requests.
+    await waitForScheduledScrolls()
 
     // Still only one scroll, still on the insert's target.
     expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
@@ -529,9 +537,6 @@ describe("useScrollToAffectedStep", () => {
     )
 
     const store = createStore()
-    const { redoStackAtom, canRedoAtom } = await import(
-      "../state/historyAtoms"
-    )
     store.set(redoStackAtom, [
       {
         steps: allSteps,
@@ -540,6 +545,7 @@ describe("useScrollToAffectedStep", () => {
     ])
     store.set(canRedoAtom, true)
     store.set(stepsAtom, stepsWithoutZ)
+    mockInstantViewTransition()
 
     renderWithStore(store)
 
@@ -547,9 +553,9 @@ describe("useScrollToAffectedStep", () => {
       screen.getByRole("button", { name: "Redo" }),
     )
 
-    await waitFor(() => {
-      expect(scrollIntoViewSpy).toHaveBeenCalled()
-    })
+    await waitForScheduledScrolls()
+
+    expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
 
     const stepZEl = document.getElementById("step-stepZ")
     expect(stepZEl).not.toBeNull()
