@@ -252,14 +252,13 @@ describe("useScrollToAffectedStep", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Undo" }),
     )
-    // However long the cross-fade takes, wait for it to finish. A hidden
-    // document applies the change directly, with no transition to await.
-    // A skipped transition rejects `finished`; the hook still scrolls.
-    const transition =
-      startViewTransitionSpy.mock.results.at(0)?.value as
-        | ViewTransition
-        | undefined
-    await transition?.finished.catch(() => {})
+    // The undo must have gone through the browser's transition, not the
+    // direct update a hidden document gets. However long the cross-fade
+    // takes, wait for it to finish.
+    expect(startViewTransitionSpy).toHaveBeenCalledTimes(1)
+    const transition = startViewTransitionSpy.mock
+      .results[0].value as ViewTransition
+    await transition.finished
     await waitForScheduledScrolls()
 
     expect(scrollIntoViewSpy).toHaveBeenCalledTimes(1)
