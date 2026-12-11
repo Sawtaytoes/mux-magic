@@ -197,6 +197,57 @@ test.skipIf(isFfmpegMissing)(
   },
 )
 
+// Every format removes the compilation flag when it is set to false, so
+// the file reads back with no value. The diff must treat that as already
+// matching, or a second identical run reports a change every time.
+roundTripFormats.forEach((format) => {
+  test.skipIf(isFfmpegMissing)(
+    `reports no change after writing a cleared compilation flag to a ${format} file`,
+    async () => {
+      const filePath = await createFixture({
+        fileName: `compilation-cleared.${format}`,
+        format,
+      })
+      const proposedTags: AudioTags = {
+        isCompilation: false,
+      }
+
+      await writeAudioTags({
+        filePath,
+        tags: { isCompilation: true },
+      })
+
+      const { tags: compilationTags } =
+        await readAudioTags(filePath)
+
+      expect(
+        diffAudioTags({
+          currentTags: compilationTags,
+          proposedTags,
+        }).find(
+          (difference) =>
+            difference.field === "isCompilation",
+        )?.changeType,
+      ).toBe("changed")
+
+      await writeAudioTags({ filePath, tags: proposedTags })
+
+      const { tags: clearedTags } =
+        await readAudioTags(filePath)
+
+      expect(
+        diffAudioTags({
+          currentTags: clearedTags,
+          proposedTags,
+        }).find(
+          (difference) =>
+            difference.field === "isCompilation",
+        )?.changeType,
+      ).toBe("unchanged")
+    },
+  )
+})
+
 test.skipIf(isFfmpegMissing)(
   "writes the genres as a multi-value tag",
   async () => {

@@ -69,6 +69,12 @@ export const NUMERIC_AUDIO_TAG_FIELDS = [
   "totalDiscs",
 ] as const satisfies readonly AudioTagField[]
 
+// Every tag format stores a cleared boolean flag by removing it, so a
+// file without the field reads back as `undefined` and means `false`.
+export const BOOLEAN_AUDIO_TAG_FIELDS = [
+  "isCompilation",
+] as const satisfies readonly AudioTagField[]
+
 export const AUDIO_FILE_EXTENSIONS = [
   ".flac",
   ".mp3",
