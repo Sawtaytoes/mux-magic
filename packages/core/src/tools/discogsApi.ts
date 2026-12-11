@@ -5,6 +5,18 @@ import type { CachedFetch } from "./musicBrainzApi.js"
 export const DISCOGS_BASE_URL = "https://api.discogs.com"
 export const DISCOGS_QUERY_LIMIT = 50
 
+// Discogs answers 401 to a database search and to a release read that
+// carries no credentials. A personal access token from the account's
+// developer settings is sent as `Authorization: Discogs token=<token>`.
+// Without one the requests still go out, and Discogs refuses them.
+export const buildDiscogsAuthorizationHeaders = (
+  token: string | undefined = process.env.DISCOGS_API_TOKEN,
+): Record<string, string> =>
+  ((trimmedToken: string): Record<string, string> =>
+    trimmedToken.length > 0
+      ? { Authorization: `Discogs token=${trimmedToken}` }
+      : {})((token ?? "").trim())
+
 export type DiscogsRawArtist = {
   id?: number
   join?: string
@@ -247,6 +259,7 @@ export const searchDiscogsReleases = ({
   from(
     cachedFetch(buildSearchUrl({ albumName, artistName }), {
       cacheKey: `search:${artistName}:${albumName}`,
+      headers: buildDiscogsAuthorizationHeaders(),
     }),
   ).pipe(
     map(({ body }) => JSON.parse(body) as DiscogsRawSearch),
@@ -290,7 +303,10 @@ export const searchDiscogsReleasesByIdentifier = ({
   from(
     cachedFetch(
       buildIdentifierSearchUrl({ identifier, kind }),
-      { cacheKey: `${kind}:${identifier}` },
+      {
+        cacheKey: `${kind}:${identifier}`,
+        headers: buildDiscogsAuthorizationHeaders(),
+      },
     ),
   ).pipe(
     map(({ body }) => JSON.parse(body) as DiscogsRawSearch),
@@ -317,6 +333,7 @@ export const getDiscogsRelease = ({
       `${DISCOGS_BASE_URL}/releases/${releaseId}`,
       {
         cacheKey: `release:${releaseId}`,
+        headers: buildDiscogsAuthorizationHeaders(),
       },
     ),
   ).pipe(

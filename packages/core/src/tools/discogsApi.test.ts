@@ -1,12 +1,24 @@
 import { firstValueFrom } from "rxjs"
-import { describe, expect, test, vi } from "vitest"
+import {
+  afterEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vitest"
 
 import {
+  buildDiscogsAuthorizationHeaders,
   type DiscogsRawRelease,
   getDiscogsRelease,
   mapDiscogsRelease,
   searchDiscogsReleases,
+  searchDiscogsReleasesByIdentifier,
 } from "./discogsApi.js"
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 const SEARCH_RESPONSE = JSON.stringify({
   results: [
@@ -114,5 +126,74 @@ describe(getDiscogsRelease.name, () => {
       "https://api.discogs.com/releases/10",
     )
     expect(release.trackCount).toBe(2)
+  })
+})
+
+describe(buildDiscogsAuthorizationHeaders.name, () => {
+  test("sends a personal access token in the Discogs scheme", () => {
+    expect(
+      buildDiscogsAuthorizationHeaders(" abc123 "),
+    ).toEqual({ Authorization: "Discogs token=abc123" })
+  })
+
+  test("sends no header when the token is unset or blank", () => {
+    expect(
+      buildDiscogsAuthorizationHeaders(undefined),
+    ).toEqual({})
+    expect(buildDiscogsAuthorizationHeaders("   ")).toEqual(
+      {},
+    )
+  })
+
+  test("reads DISCOGS_API_TOKEN when no token is passed", () => {
+    vi.stubEnv("DISCOGS_API_TOKEN", "from-environment")
+
+    expect(buildDiscogsAuthorizationHeaders()).toEqual({
+      Authorization: "Discogs token=from-environment",
+    })
+  })
+})
+
+describe("Discogs requests", () => {
+  test("each request carries the token from DISCOGS_API_TOKEN", async () => {
+    vi.stubEnv("DISCOGS_API_TOKEN", "abc123")
+    const cachedFetch = createCachedFetch()
+
+    await firstValueFrom(
+      searchDiscogsReleases({
+        albumName: "The Legend of Zelda",
+        artistName: "Nintendo",
+        cachedFetch,
+      }),
+    )
+    await firstValueFrom(
+      searchDiscogsReleasesByIdentifier({
+        cachedFetch,
+        identifier: "4902370",
+        kind: "barcode",
+      }),
+    )
+    await firstValueFrom(
+      getDiscogsRelease({ cachedFetch, releaseId: "10" }),
+    )
+
+    expect(
+      cachedFetch.mock.calls.map(
+        (call) =>
+          (call as unknown[])[1] as {
+            headers?: Record<string, string>
+          },
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        headers: { Authorization: "Discogs token=abc123" },
+      }),
+      expect.objectContaining({
+        headers: { Authorization: "Discogs token=abc123" },
+      }),
+      expect.objectContaining({
+        headers: { Authorization: "Discogs token=abc123" },
+      }),
+    ])
   })
 })
