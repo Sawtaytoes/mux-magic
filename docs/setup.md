@@ -70,6 +70,7 @@ All settings are optional. The complete commented list is in [`.env.example`](..
 | `APP_DATA_DIR` | `./.config` | Saved templates and other server-owned state. Use a persistent path in a container. |
 | `TMDB_API_KEY` | unset | TMDB v4 read-access token for movie and television metadata. |
 | `TVDB_API_KEY` | unset | TVDB API key for television episode metadata. |
+| `DISCOGS_API_TOKEN` | unset | Discogs personal access token, from the account's developer settings. Discogs refuses a search or a release read without one, so the Discogs matcher and the Discogs cover art lookup find nothing while it is unset. |
 | `MEDIAINFO_PATH` | platform default | Host path to the MediaInfo command for a source installation. |
 
 ### File deletion

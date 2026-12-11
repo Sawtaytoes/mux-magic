@@ -87,9 +87,10 @@ export const freedbCddbCachedFetch = buildFetcher({
   provider: "freedbCddb",
 })
 
-// Anonymous Discogs clients receive 25 requests per minute. The full release
-// fetches share this limiter with search requests, so a library pass stays
-// below that published limit without requiring a personal access token.
+// Discogs allows 25 requests per minute to an anonymous client and 60 to one
+// with a personal access token. Search and release reads now need the token
+// (see discogsApi.ts), but this keeps the lower limit, so the full release
+// fetches and the searches that share this limiter stay below either one.
 export const discogsCachedFetch = buildFetcher({
   minimumRequestIntervalMilliseconds: 2_500,
   provider: "discogs",
