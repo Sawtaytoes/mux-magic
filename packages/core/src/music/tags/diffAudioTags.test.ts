@@ -187,3 +187,41 @@ test("reports changed when a boolean field flips", () => {
     })?.changeType,
   ).toBe("changed")
 })
+
+// Every tag format stores a cleared compilation flag by removing it, so a
+// file written with `isCompilation: false` reads back with no value. That
+// file already says "not a compilation"; a re-run must not report it.
+test("reports unchanged when false is proposed and the file has no compilation flag", () => {
+  expect(
+    getDifference({
+      currentTags: {},
+      field: "isCompilation",
+      proposedTags: { isCompilation: false },
+    }),
+  ).toEqual({
+    changeType: "unchanged" satisfies AudioTagChangeType,
+    currentValue: undefined,
+    field: "isCompilation",
+    proposedValue: false,
+  })
+})
+
+test("reports unchanged when false is proposed over a stored false", () => {
+  expect(
+    getDifference({
+      currentTags: { isCompilation: false },
+      field: "isCompilation",
+      proposedTags: { isCompilation: false },
+    })?.changeType,
+  ).toBe("unchanged")
+})
+
+test("reports added when true is proposed and the file has no compilation flag", () => {
+  expect(
+    getDifference({
+      currentTags: {},
+      field: "isCompilation",
+      proposedTags: { isCompilation: true },
+    })?.changeType,
+  ).toBe("added")
+})

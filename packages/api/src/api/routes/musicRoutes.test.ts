@@ -89,6 +89,25 @@ describe("POST /music/tags", () => {
     expect(writeAudioTags).not.toHaveBeenCalled()
   })
 
+  test("a file with no compilation flag already matches isCompilation false", async () => {
+    mockCurrentTags({ title: "Bring the Noise" })
+
+    const response = await postTags({
+      filePath: "/music/01.flac",
+      tags: {
+        isCompilation: false,
+        title: "Bring the Noise",
+      },
+    })
+
+    await expect(response.json()).resolves.toEqual({
+      changedFields: [],
+      error: null,
+      isOk: true,
+    })
+    expect(writeAudioTags).not.toHaveBeenCalled()
+  })
+
   test("a dry run reports the change and writes nothing", async () => {
     mockCurrentTags({ title: "Track 01" })
 
