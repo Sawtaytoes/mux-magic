@@ -1,6 +1,21 @@
 import { describe, expect, test } from "vitest"
 import type { SubtitleFileMetadata } from "../app-commands/getSubtitleMetadata.js"
 import { buildDefaultSubtitleModificationRules } from "./buildDefaultSubtitleModificationRules.js"
+import { createIgnoredStyleNameMatcher } from "./createIgnoredStyleNameMatcher.js"
+
+const isDefaultIgnoredStyleName = (() => {
+  const styleRule = buildDefaultSubtitleModificationRules(
+    [],
+  ).find((rule) => rule.type === "setStyleFields")
+  if (styleRule?.type !== "setStyleFields") {
+    throw new Error("The default rules lack setStyleFields")
+  }
+  return createIgnoredStyleNameMatcher({
+    ignoredStyleNamesRegexString:
+      styleRule.ignoredStyleNamesRegexString,
+    ignoredStyleNameWords: styleRule.ignoredStyleNameWords,
+  })
+})()
 
 const sample = (
   overrides: {
@@ -198,5 +213,99 @@ describe(buildDefaultSubtitleModificationRules.name, () => {
       key: "ScriptType",
       value: "v4.00+",
     })
+  })
+
+  // Song style names from the anime library that the 2026-10-24 word list
+  // missed, so a default pass gave them dialogue margins and stacked lyric
+  // lines landed on one row.
+  test.each([
+    "Lyric",
+    "Chorus",
+    "Romanji",
+    "songj",
+    "songjp",
+    "Neo OE",
+    "Neo OR",
+    "Neo EE",
+    "Neo ER",
+    "Neo EE2",
+    "Neo EE - kara blue",
+    "neo shadow ER",
+    "Lyrics ENG",
+    "Lyrics JPN - 2",
+    "LyricsE",
+    "Lyrics Romaji",
+    "Insert English",
+    "Insert-4 Eng",
+    "knk_insert rom",
+    "Inserts",
+    "INS-ITA",
+    "INS-kara2",
+    "Ep0 INS",
+    "Insert Romanji",
+    "Romaji-Echo",
+    "i2Romaji",
+    "DARKBLUE (Romaji)",
+    "insert song kara",
+    "kara_english",
+    "karakoee",
+    "DuetENG",
+    "MutsuNonDuetROM",
+    "songe",
+    "songeng",
+    "engsong",
+    "Re:Zero Insert Romanji Ep5",
+  ])("the default rule protects song style %s", (styleName) => {
+    expect(isDefaultIgnoredStyleName(styleName)).toBe(true)
+  })
+
+  test.each([
+    "Default",
+    "Default-alt",
+    "Neo Default",
+    "Neo Italics_Top",
+    "Top",
+    "Main",
+    "Narrator",
+    "Flashback",
+    "Dressing Room",
+    "Romeo Takara",
+    "Insertion Point",
+    "Order",
+    "Career",
+    "Errand",
+  ])("the default rule still gives dialogue style %s the default margins", (styleName) => {
+    expect(isDefaultIgnoredStyleName(styleName)).toBe(false)
+  })
+
+  test("narrow song styles do not trigger the horizontal-margin correction", () => {
+    const rules = buildDefaultSubtitleModificationRules([
+      sample({
+        scriptInfo: { PlayResX: "1920", PlayResY: "1080" },
+        styles: [
+          {
+            Name: "Neo Default",
+            MarginL: "200",
+            MarginR: "200",
+          },
+          { Name: "Neo OE", MarginL: "30", MarginR: "30" },
+          {
+            Name: "Lyrics ENG",
+            MarginL: "0",
+            MarginR: "0",
+          },
+          {
+            Name: "Insert English",
+            MarginL: "31",
+            MarginR: "31",
+          },
+        ],
+      }),
+    ])
+    const styleRule = rules.find(
+      (rule) => rule.type === "setStyleFields",
+    )
+    expect(styleRule?.fields).not.toHaveProperty("MarginL")
+    expect(styleRule?.fields).not.toHaveProperty("MarginR")
   })
 })

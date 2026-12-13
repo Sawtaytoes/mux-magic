@@ -64,6 +64,29 @@ const IGNORED_STYLE_NAME_WORDS = [
   "title",
   "titles",
   "continued",
+  // Song style words found in the anime library on 2026-11-29: lyric lines,
+  // karaoke, romaji, insert songs, choruses, duets, compact song labels, and
+  // the opening/ending English/romaji labels OE, OR, EE and ER ("Neo OE").
+  "lyric",
+  "lyrics",
+  "kara",
+  "karakoee",
+  "romaji",
+  "romanji",
+  "insert",
+  "inserts",
+  "ins",
+  "chorus",
+  "duet",
+  "songe",
+  "songj",
+  "songeng",
+  "songjp",
+  "engsong",
+  "oe",
+  "or",
+  "ee",
+  "er",
 ]
 
 // Heuristic rule generator: given the parsed [Script Info] + [V4+ Styles]
