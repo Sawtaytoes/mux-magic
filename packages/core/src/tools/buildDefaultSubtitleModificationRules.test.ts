@@ -219,6 +219,11 @@ describe(buildDefaultSubtitleModificationRules.name, () => {
   // missed, so a default pass gave them dialogue margins and stacked lyric
   // lines landed on one row.
   test.each([
+    "Lyric",
+    "Chorus",
+    "Romanji",
+    "songj",
+    "songjp",
     "Neo OE",
     "Neo OR",
     "Neo EE",
