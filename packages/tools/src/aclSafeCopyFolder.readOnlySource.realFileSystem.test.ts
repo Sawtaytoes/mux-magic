@@ -65,6 +65,9 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 const { aclSafeCopyFolder } = await import(
   "./aclSafeCopyFolder.js"
 )
+const { aclSafeCopyFile } = await import(
+  "./aclSafeCopyFile.js"
+)
 
 const TEMP_SUFFIX = ".muxmagic.tmp"
 const READ_ONLY_FILE_MODE = 0o444
@@ -236,6 +239,58 @@ describe("aclSafeCopyFolder with a read-only Blu-ray source", () => {
       blurayFiles.length,
     )
     expectDestinationComplete()
+    expectSourceUnchanged()
+  })
+})
+
+describe("aclSafeCopyFile never removes a read-only source", () => {
+  test("refuses a source that is the destination's own temporary path", async () => {
+    const sourceFilePath = join(
+      testState.rootPath,
+      "01001.mpls".concat(TEMP_SUFFIX),
+    )
+    writeFileSync(sourceFilePath, "MPLS0300")
+    chmodSync(sourceFilePath, READ_ONLY_FILE_MODE)
+
+    await expect(
+      aclSafeCopyFile(
+        sourceFilePath,
+        join(testState.rootPath, "01001.mpls"),
+      ),
+    ).rejects.toMatchObject({ code: "EINVAL" })
+
+    expect(readFileSync(sourceFilePath, "utf8")).toBe(
+      "MPLS0300",
+    )
+    expect(getFileMode(sourceFilePath)).toBe(
+      READ_ONLY_FILE_MODE,
+    )
+  })
+
+  test("changes nothing on disk when the signal is already aborted", async () => {
+    const destinationFilePath = join(
+      testState.rootPath,
+      "id.bdmv",
+    )
+    const staleTempPath =
+      destinationFilePath.concat(TEMP_SUFFIX)
+    writeFileSync(staleTempPath, "BDID")
+    const onProgress = vi.fn()
+
+    await expect(
+      aclSafeCopyFile(
+        join(getSourcePath(), "CERTIFICATE/BACKUP/id.bdmv"),
+        destinationFilePath,
+        {
+          onProgress,
+          signal: AbortSignal.abort(new Error("cancelled")),
+        },
+      ),
+    ).rejects.toThrow("cancelled")
+
+    expect(readFileSync(staleTempPath, "utf8")).toBe("BDID")
+    expect(() => statSync(destinationFilePath)).toThrow()
+    expect(onProgress).not.toHaveBeenCalled()
     expectSourceUnchanged()
   })
 })

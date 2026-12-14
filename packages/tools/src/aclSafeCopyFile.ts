@@ -4,6 +4,7 @@ import {
   constants as fsConstants,
 } from "node:fs"
 import { copyFile, stat, unlink } from "node:fs/promises"
+import { resolve } from "node:path"
 import { Transform } from "node:stream"
 import { pipeline } from "node:stream/promises"
 
@@ -97,6 +98,62 @@ const ensureDestinationWritable = async (
   if (!isOverwriteAllowed)
     throw buildExistsError(destination)
   return true
+}
+
+const buildAbortError = (signal: AbortSignal) =>
+  signal.reason instanceof Error
+    ? signal.reason
+    : new Error("aborted")
+
+// A function, so the check does not narrow `signal.aborted` for the
+// later post-copy check in aclSafeCopyFile.
+const throwIfAborted = (
+  signal: AbortSignal | undefined,
+) => {
+  if (signal?.aborted === true) {
+    throw buildAbortError(signal)
+  }
+}
+
+const buildSourceIsTempError = (source: string) => {
+  const error = new Error(
+    `Refusing to copy a file onto its own temporary path: ${source}`,
+  ) as Error & { code: string }
+  error.code = "EINVAL"
+  return error
+}
+
+// The temp path is the copy's own scratch name, and the copy removes
+// whatever sits there. A source that is that same file (copying
+// `X.muxmagic.tmp` onto `X`, or the same file reached through another
+// path or letter case) would be deleted, so it is refused before
+// anything on disk changes.
+const assertTempIsNotSource = async ({
+  source,
+  tempPath,
+}: {
+  source: string
+  tempPath: string
+}) => {
+  if (resolve(source) === resolve(tempPath)) {
+    throw buildSourceIsTempError(source)
+  }
+  const [sourceStat, tempStat] = await Promise.all([
+    stat(source),
+    stat(tempPath).catch((error: unknown) => {
+      if (hasErrorCode(error, "ENOENT")) {
+        return null
+      }
+      throw error
+    }),
+  ])
+  if (
+    tempStat !== null &&
+    tempStat.dev === sourceStat.dev &&
+    tempStat.ino === sourceStat.ino
+  ) {
+    throw buildSourceIsTempError(source)
+  }
 }
 
 const streamTier = async ({
@@ -274,14 +331,19 @@ export const aclSafeCopyFile = async (
   const signal = options?.signal
   const onProgress = options?.onProgress
 
+  // A copy whose signal is already aborted changes nothing on disk.
+  throwIfAborted(signal)
+
+  await assertTempIsNotSource({ source, tempPath })
+
   try {
     // A temp left by an interrupted earlier copy is removed, not opened
     // for writing. The kernel tier gives the temp the source's mode, so
     // the temp of a read-only source (Blu-ray metadata, a 0444 file) is
-    // read-only too, and opening it again fails EACCES on every retry.
+    // read-only too, and opening it again for writing fails EACCES.
     // Removing the directory entry needs no write permission on the
-    // file, never follows a link at that path, and leaves the source
-    // untouched.
+    // file and never follows a link at that path. The check above
+    // makes sure the entry is not the source.
     await safeUnlink(tempPath)
 
     // Always try the kernel block-copy first — it's dramatically
@@ -315,9 +377,7 @@ export const aclSafeCopyFile = async (
     // the post-copy abort window.
     if (signal?.aborted === true) {
       await safeUnlink(tempPath)
-      throw signal.reason instanceof Error
-        ? signal.reason
-        : new Error("aborted")
+      throw buildAbortError(signal)
     }
 
     // Renames over the destination without deleting it first, so a
