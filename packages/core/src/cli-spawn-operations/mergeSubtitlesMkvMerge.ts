@@ -25,12 +25,21 @@ const trackNameArgsOf = (
 // is repeated before every subtitle file. A single `--sync` ahead of the
 // list shifted the first file and left the rest (a signs track beside
 // its dialogue track) at their original times.
+const syncArgsOfWholeMilliseconds = (
+  wholeOffsetInMilliseconds: number,
+) =>
+  wholeOffsetInMilliseconds
+    ? ["--sync", `-1:${wholeOffsetInMilliseconds}`]
+    : []
+
+// mkvmerge rejects a fractional value ("Invalid sync option"), and a
+// chapter-derived offset is often fractional, so it is rounded first.
 const syncArgsOf = (
   offsetInMilliseconds: number | undefined,
 ) =>
-  offsetInMilliseconds
-    ? ["--sync", `-1:${offsetInMilliseconds}`]
-    : []
+  syncArgsOfWholeMilliseconds(
+    Math.round(offsetInMilliseconds ?? 0),
+  )
 
 // The track name is provenance — which group the subs came from. A
 // standalone subtitle file can't carry it, so extraction encodes it into

@@ -146,4 +146,26 @@ describe("buildSubtitleSourceArgs", () => {
       }),
     ).toEqual(["Episode 01.track3.eng.ass"])
   })
+
+  test("rounds a fractional offset, which mkvmerge rejects", () => {
+    expect(
+      buildSubtitleSourceArgs({
+        offsetInMilliseconds: 798.633333,
+        subtitlesFilesPaths: ["Episode 01.track3.eng.ass"],
+      }),
+    ).toEqual([
+      "--sync",
+      "-1:799",
+      "Episode 01.track3.eng.ass",
+    ])
+  })
+
+  test("adds no sync for an offset that rounds to zero", () => {
+    expect(
+      buildSubtitleSourceArgs({
+        offsetInMilliseconds: 0.4,
+        subtitlesFilesPaths: ["Episode 01.track3.eng.ass"],
+      }),
+    ).toEqual(["Episode 01.track3.eng.ass"])
+  })
 })
