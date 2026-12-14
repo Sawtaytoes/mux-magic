@@ -135,7 +135,7 @@ const muxSubtitlesPerFile = ({
   videoFiles,
 }: MuxSubtitlesPerFileProps) =>
   from(videoFiles).pipe(
-    withFileProgress((mediaFileInfo) =>
+    withFileProgress((mediaFileInfo, mediaFileIndex) =>
       from(subtitlesFolder).pipe(
         filter(
           (subtitlesFolderInfo) =>
@@ -288,15 +288,12 @@ const muxSubtitlesPerFile = ({
               : of(globalOffsetInMilliseconds),
           ]).pipe(
             concatMap(
-              (
-                [
-                  subtitlesFolderPath,
-                  subtitlesFilesPaths,
-                  attachmentFilePaths,
-                  offsetInMilliseconds,
-                ],
-                index,
-              ) =>
+              ([
+                subtitlesFolderPath,
+                subtitlesFilesPaths,
+                attachmentFilePaths,
+                offsetInMilliseconds,
+              ]) =>
                 mergeSubtitlesMkvMerge({
                   attachmentFilePaths,
                   destinationFilePath:
@@ -309,7 +306,12 @@ const muxSubtitlesPerFile = ({
                     : undefined,
                   offsetInMilliseconds:
                     offsetsInMilliseconds.length > 0
-                      ? offsetsInMilliseconds[index]
+                      ? // The media file's own position, not the
+                        // index of this inner pipeline, which emits
+                        // once per file and so was always 0.
+                        offsetsInMilliseconds[
+                          mediaFileIndex
+                        ]
                       : offsetInMilliseconds,
                   outputFolderName,
                   subtitlesFilesPaths,
