@@ -273,15 +273,16 @@ describe("templateStore — an unreadable file is never overwritten", () => {
     })
     const savedContent = await readFile(filePath, "utf8")
 
-    vi.spyOn(fsPromises, "readFile").mockRejectedValueOnce(
-      buildCodeError("EIO"),
-    )
+    const readFileSpy = vi
+      .spyOn(fsPromises, "readFile")
+      .mockRejectedValueOnce(buildCodeError("EIO"))
     await expect(
       store.createTemplate({
         name: "Show Workflow",
         yaml: SAMPLE_YAML,
       }),
     ).rejects.toThrow("could not be read (EIO)")
+    readFileSpy.mockRestore()
     expect(await readFile(filePath, "utf8")).toBe(
       savedContent,
     )

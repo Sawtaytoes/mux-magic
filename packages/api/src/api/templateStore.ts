@@ -118,7 +118,7 @@ const createWriteSerializer = () => {
 // every saved template, so one bad read would wipe the library. The
 // file is left untouched for the owner to repair; the global API error
 // handler surfaces this message in the 500 body.
-const buildUnreadableFileError = ({
+const throwUnreadableFileError = ({
   filePath,
   reason,
   cause,
@@ -126,11 +126,19 @@ const buildUnreadableFileError = ({
   filePath: string
   reason: string
   cause?: unknown
-}) =>
-  new Error(
+}) => {
+  throw new Error(
     `Saved templates file ${filePath} ${reason}. It was left unchanged so no saved templates are lost; repair or move it aside, then retry.`,
     cause === undefined ? undefined : { cause },
   )
+}
+
+const isMissingFileError = (error: unknown) =>
+  (error as NodeJS.ErrnoException | null)?.code === "ENOENT"
+
+const describeReadError = (error: unknown) =>
+  (error as NodeJS.ErrnoException | null)?.code ??
+  (error instanceof Error ? error.message : String(error))
 
 const isTemplatesFile = (
   value: unknown,
@@ -140,30 +148,17 @@ const isTemplatesFile = (
   (value as Partial<TemplatesFile>).version === 1 &&
   Array.isArray((value as Partial<TemplatesFile>).templates)
 
-const readRawTemplatesFile = async (
-  filePath: string,
-): Promise<string | null> => {
-  try {
-    return await readFile(filePath, "utf8")
-  } catch (error) {
-    const errorCode = (
-      error as NodeJS.ErrnoException | null
-    )?.code
-    if (errorCode === "ENOENT") {
-      return null
-    }
-    const errorDescription =
-      errorCode ??
-      (error instanceof Error
-        ? error.message
-        : String(error))
-    throw buildUnreadableFileError({
-      filePath,
-      reason: `could not be read (${errorDescription})`,
-      cause: error,
-    })
-  }
-}
+// Resolves `null` only for a missing file.
+const readRawTemplatesFile = (filePath: string) =>
+  readFile(filePath, "utf8").catch((error: unknown) =>
+    isMissingFileError(error)
+      ? null
+      : throwUnreadableFileError({
+          filePath,
+          reason: `could not be read (${describeReadError(error)})`,
+          cause: error,
+        }),
+  )
 
 const parseTemplatesFile = ({
   filePath,
@@ -171,36 +166,38 @@ const parseTemplatesFile = ({
 }: {
   filePath: string
   raw: string
-}): TemplatesFile => {
-  const parsed = (() => {
-    try {
-      return JSON.parse(raw) as unknown
-    } catch (error) {
-      throw buildUnreadableFileError({
+}) =>
+  Promise.resolve(raw)
+    .then((text) => JSON.parse(text) as unknown)
+    .catch((error: unknown) =>
+      throwUnreadableFileError({
         filePath,
         reason: "is not valid JSON",
         cause: error,
-      })
-    }
-  })()
-  if (!isTemplatesFile(parsed)) {
-    throw buildUnreadableFileError({
-      filePath,
-      reason:
-        'is not in the expected format ({ "version": 1, "templates": [...] })',
-    })
-  }
-  return { version: 1, templates: parsed.templates }
-}
+      }),
+    )
+    .then((parsed) =>
+      isTemplatesFile(parsed)
+        ? {
+            version: 1 as const,
+            templates: parsed.templates,
+          }
+        : throwUnreadableFileError({
+            filePath,
+            reason:
+              'is not in the expected format ({ "version": 1, "templates": [...] })',
+          }),
+    )
 
-const readTemplatesFile = async (
-  filePath: string,
-): Promise<TemplatesFile> => {
-  const raw = await readRawTemplatesFile(filePath)
-  return raw === null
-    ? { version: 1, templates: [] }
-    : parseTemplatesFile({ filePath, raw })
-}
+const readTemplatesFile = (filePath: string) =>
+  readRawTemplatesFile(filePath).then((raw) =>
+    raw === null
+      ? {
+          version: 1 as const,
+          templates: [] as StoredTemplate[],
+        }
+      : parseTemplatesFile({ filePath, raw }),
+  )
 
 // Write-then-rename for atomic replacement. The temp file uses a fixed
 // `.tmp` suffix on the target path so a crashed process leaves at most
