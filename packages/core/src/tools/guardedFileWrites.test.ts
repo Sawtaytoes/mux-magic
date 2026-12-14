@@ -493,6 +493,10 @@ describe("with ALLOWED_FILE_ROOTS set, paths a helper computes", () => {
         path: "/media/show/copy.txt",
       },
       {
+        isLinkFollowed: false,
+        path: "/media/show/copy.txt.muxmagic.tmp",
+      },
+      {
         isLinkFollowed: true,
         path: "/media/show/copy.txt.muxmagic.tmp",
       },
