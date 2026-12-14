@@ -110,33 +110,96 @@ const createWriteSerializer = () => {
 
 // ─── Disk IO ─────────────────────────────────────────────────────────────────
 
+// Only a missing file means "no templates yet". Every other failure —
+// unparseable JSON, a shape this build does not understand (including a
+// future `version`), or a read error other than ENOENT (EACCES, EIO,
+// EISDIR, a flaky network mount) — throws. Returning an empty list here
+// would let the next create/update/delete write that empty list over
+// every saved template, so one bad read would wipe the library. The
+// file is left untouched for the owner to repair; the global API error
+// handler surfaces this message in the 500 body.
+const buildUnreadableFileError = ({
+  filePath,
+  reason,
+  cause,
+}: {
+  filePath: string
+  reason: string
+  cause?: unknown
+}) =>
+  new Error(
+    `Saved templates file ${filePath} ${reason}. It was left unchanged so no saved templates are lost; repair or move it aside, then retry.`,
+    cause === undefined ? undefined : { cause },
+  )
+
+const isTemplatesFile = (
+  value: unknown,
+): value is TemplatesFile =>
+  typeof value === "object" &&
+  value !== null &&
+  (value as Partial<TemplatesFile>).version === 1 &&
+  Array.isArray((value as Partial<TemplatesFile>).templates)
+
+const readRawTemplatesFile = async (
+  filePath: string,
+): Promise<string | null> => {
+  try {
+    return await readFile(filePath, "utf8")
+  } catch (error) {
+    const errorCode = (
+      error as NodeJS.ErrnoException | null
+    )?.code
+    if (errorCode === "ENOENT") {
+      return null
+    }
+    const errorDescription =
+      errorCode ??
+      (error instanceof Error
+        ? error.message
+        : String(error))
+    throw buildUnreadableFileError({
+      filePath,
+      reason: `could not be read (${errorDescription})`,
+      cause: error,
+    })
+  }
+}
+
+const parseTemplatesFile = ({
+  filePath,
+  raw,
+}: {
+  filePath: string
+  raw: string
+}): TemplatesFile => {
+  const parsed = (() => {
+    try {
+      return JSON.parse(raw) as unknown
+    } catch (error) {
+      throw buildUnreadableFileError({
+        filePath,
+        reason: "is not valid JSON",
+        cause: error,
+      })
+    }
+  })()
+  if (!isTemplatesFile(parsed)) {
+    throw buildUnreadableFileError({
+      filePath,
+      reason:
+        'is not in the expected format ({ "version": 1, "templates": [...] })',
+    })
+  }
+  return { version: 1, templates: parsed.templates }
+}
+
 const readTemplatesFile = async (
   filePath: string,
 ): Promise<TemplatesFile> => {
-  try {
-    const raw = await readFile(filePath, "utf8")
-    const parsed = JSON.parse(raw) as Partial<TemplatesFile>
-    if (
-      parsed &&
-      parsed.version === 1 &&
-      Array.isArray(parsed.templates)
-    ) {
-      return { version: 1, templates: parsed.templates }
-    }
-    // Schema drift / wrong shape — treat as empty so the next write
-    // overwrites with a valid file. Logging is intentionally absent
-    // here; the caller controls how loudly to react.
-    return { version: 1, templates: [] }
-  } catch (error) {
-    const isMissingFile =
-      error instanceof Error &&
-      "code" in error &&
-      (error as NodeJS.ErrnoException).code === "ENOENT"
-    if (isMissingFile) return { version: 1, templates: [] }
-    // Malformed JSON or transient read failure — degrade to empty.
-    // Round-trip writes will overwrite the corrupt content.
-    return { version: 1, templates: [] }
-  }
+  const raw = await readRawTemplatesFile(filePath)
+  return raw === null
+    ? { version: 1, templates: [] }
+    : parseTemplatesFile({ filePath, raw })
 }
 
 // Write-then-rename for atomic replacement. The temp file uses a fixed
