@@ -85,4 +85,35 @@ describe(addSubtitles.name, () => {
       /SUBTITLED[\\/]ep1\.mkv$/,
     )
   })
+
+  test("gives each media file its own entry from offsets", async () => {
+    vol.fromJSON({
+      "/media/ep1.mkv": "video",
+      "/media/ep2.mkv": "video",
+      "/subs/ep1/track2.eng.ass": "sub",
+      "/subs/ep2/track2.eng.ass": "sub",
+    })
+
+    await firstValueFrom(
+      addSubtitles({
+        offsetsInMilliseconds: [100, 200],
+        sourcePath: "/media",
+        subtitlesPath: "/subs",
+      }),
+    )
+
+    const offsetsByFile = Object.fromEntries(
+      vi
+        .mocked(mergeSubtitlesMkvMerge)
+        .mock.calls.map(([props]) => [
+          props.destinationFilePath.replace(/^.*[\\/]/, ""),
+          props.offsetInMilliseconds,
+        ]),
+    )
+
+    expect(offsetsByFile).toEqual({
+      "ep1.mkv": 100,
+      "ep2.mkv": 200,
+    })
+  })
 })
