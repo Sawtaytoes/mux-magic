@@ -5,6 +5,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs"
 import { tmpdir } from "node:os"
@@ -70,6 +71,9 @@ const { aclSafeCopyFile } = await import(
 )
 
 const TEMP_SUFFIX = ".muxmagic.tmp"
+// Real disk writes on a loaded machine took up to 6 s per case here;
+// the default 5 s limit would fail a correct copy.
+const REAL_DISK_TIMEOUT_MILLISECONDS = 30_000
 const READ_ONLY_FILE_MODE = 0o444
 const READ_ONLY_FOLDER_MODE = 0o555
 const WRITABLE_FOLDER_MODE = 0o755
@@ -180,7 +184,9 @@ afterEach(() => {
   rmSync(testState.rootPath, { recursive: true })
 })
 
-describe("aclSafeCopyFolder with a read-only Blu-ray source", () => {
+describe("aclSafeCopyFolder with a read-only Blu-ray source", {
+  timeout: REAL_DISK_TIMEOUT_MILLISECONDS,
+}, () => {
   test("copies every read-only metadata file and leaves the source unchanged", async () => {
     await aclSafeCopyFolder(
       getSourcePath(),
@@ -243,7 +249,9 @@ describe("aclSafeCopyFolder with a read-only Blu-ray source", () => {
   })
 })
 
-describe("aclSafeCopyFile never removes a read-only source", () => {
+describe("aclSafeCopyFile never removes a read-only source", {
+  timeout: REAL_DISK_TIMEOUT_MILLISECONDS,
+}, () => {
   test("refuses a source that is the destination's own temporary path", async () => {
     const sourceFilePath = join(
       testState.rootPath,
@@ -264,6 +272,53 @@ describe("aclSafeCopyFile never removes a read-only source", () => {
     )
     expect(getFileMode(sourceFilePath)).toBe(
       READ_ONLY_FILE_MODE,
+    )
+  })
+
+  test("refuses a source that reaches the temporary path through a linked folder", async () => {
+    const sourceFilePath = join(
+      testState.rootPath,
+      "01001.mpls".concat(TEMP_SUFFIX),
+    )
+    writeFileSync(sourceFilePath, "MPLS0300")
+    chmodSync(sourceFilePath, READ_ONLY_FILE_MODE)
+    const linkedFolderPath = join(
+      testState.rootPath,
+      "linked",
+    )
+    symlinkSync(testState.rootPath, linkedFolderPath)
+
+    await expect(
+      aclSafeCopyFile(
+        sourceFilePath,
+        join(linkedFolderPath, "01001.mpls"),
+      ),
+    ).rejects.toMatchObject({ code: "EINVAL" })
+
+    expect(readFileSync(sourceFilePath, "utf8")).toBe(
+      "MPLS0300",
+    )
+  })
+
+  test("reports the abort, not EEXIST, when the destination exists and the signal is already aborted", async () => {
+    const destinationFilePath = join(
+      testState.rootPath,
+      "index.bdmv",
+    )
+    writeFileSync(destinationFilePath, "OLD")
+
+    await expect(
+      aclSafeCopyFile(
+        join(getSourcePath(), "BDMV/index.bdmv"),
+        destinationFilePath,
+        {
+          signal: AbortSignal.abort(new Error("cancelled")),
+        },
+      ),
+    ).rejects.toThrow("cancelled")
+
+    expect(readFileSync(destinationFilePath, "utf8")).toBe(
+      "OLD",
     )
   })
 

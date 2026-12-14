@@ -126,8 +126,10 @@ const buildSourceIsTempError = (source: string) => {
 // The temp path is the copy's own scratch name, and the copy removes
 // whatever sits there. A source that is that same file (copying
 // `X.muxmagic.tmp` onto `X`, or the same file reached through another
-// path or letter case) would be deleted, so it is refused before
-// anything on disk changes.
+// path) would be deleted, so it is refused before anything on disk
+// changes. The file identity is read as bigint, because a 64-bit file
+// ID loses precision as a number, and it is skipped when the file
+// system reports no inode (0), where every file would look identical.
 const assertTempIsNotSource = async ({
   source,
   tempPath,
@@ -139,16 +141,19 @@ const assertTempIsNotSource = async ({
     throw buildSourceIsTempError(source)
   }
   const [sourceStat, tempStat] = await Promise.all([
-    stat(source),
-    stat(tempPath).catch((error: unknown) => {
-      if (hasErrorCode(error, "ENOENT")) {
-        return null
-      }
-      throw error
-    }),
+    stat(source, { bigint: true }),
+    stat(tempPath, { bigint: true }).catch(
+      (error: unknown) => {
+        if (hasErrorCode(error, "ENOENT")) {
+          return null
+        }
+        throw error
+      },
+    ),
   ])
   if (
     tempStat !== null &&
+    sourceStat.ino !== 0n &&
     tempStat.dev === sourceStat.dev &&
     tempStat.ino === sourceStat.ino
   ) {
@@ -322,6 +327,10 @@ export const aclSafeCopyFile = async (
     isLinkFollowed: true,
     path: tempPath,
   })
+  // A copy whose signal is already aborted changes nothing on disk and
+  // reports the abort, not a later check's error.
+  throwIfAborted(options?.signal)
+
   const hasExistingDestination =
     await ensureDestinationWritable(
       destination,
@@ -330,9 +339,6 @@ export const aclSafeCopyFile = async (
 
   const signal = options?.signal
   const onProgress = options?.onProgress
-
-  // A copy whose signal is already aborted changes nothing on disk.
-  throwIfAborted(signal)
 
   await assertTempIsNotSource({ source, tempPath })
 
