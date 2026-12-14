@@ -16,12 +16,14 @@ export const parseMediaFileChapterTimestamp = (
   )
 }
 
-export const convertToMilliseconds = (
-  subSeconds: number,
+// The digits after the point are a decimal fraction of a second, at any
+// precision: ".93" is 930 ms and ".037000000" is 37 ms. Reading them as
+// an integer and dividing by 1000 until it fell under 1000 made ".93"
+// 93 ms.
+export const convertSubSecondsToMilliseconds = (
+  subSeconds: string | undefined,
 ): number =>
-  subSeconds < 1000
-    ? subSeconds
-    : convertToMilliseconds(subSeconds / 1000)
+  subSeconds ? Number(`0.${subSeconds}`) * 1000 : 0
 
 /** Example Timestamps: "00:22:52.037000000" and "00:00:19.93" */
 export const convertTimecodeToMilliseconds = (
@@ -35,9 +37,8 @@ export const convertTimecodeToMilliseconds = (
       .split(":")
       .map((timeValue) => Number(timeValue || ""))
 
-  const milliseconds = convertToMilliseconds(
-    Number(subSeconds),
-  )
+  const milliseconds =
+    convertSubSecondsToMilliseconds(subSeconds)
 
   return (
     hours * 60 * 60 * 1000 +
