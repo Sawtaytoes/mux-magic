@@ -1,8 +1,13 @@
 import { randomUUID } from "node:crypto"
-import { existsSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  mkdirSync,
+  writeFileSync,
+} from "node:fs"
+import * as fsPromises from "node:fs/promises"
 import { readdir, readFile } from "node:fs/promises"
 import { dirname, join } from "node:path"
-import { describe, expect, test } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 
 import {
   __testing,
@@ -172,7 +177,7 @@ describe("templateStore — CRUD round-trip", () => {
   })
 })
 
-describe("templateStore — atomic write + corruption tolerance", () => {
+describe("templateStore — atomic write", () => {
   test("no .tmp file left behind after a successful write", async () => {
     const { scratchDir, store } = setup()
     await store.createTemplate({
@@ -185,16 +190,129 @@ describe("templateStore — atomic write + corruption tolerance", () => {
       entries.filter((entry) => entry.endsWith(".tmp")),
     ).toEqual([])
   })
+})
 
-  test("malformed JSON on disk is treated as empty list", async () => {
+// Writes `content` straight to the templates file, bypassing the store,
+// so a test can stage a corrupt or foreign file. memfs needs the parent
+// dir to exist before a sync write.
+const stageTemplatesFile = ({
+  filePath,
+  content,
+}: {
+  filePath: string
+  content: string
+}) => {
+  mkdirSync(dirname(filePath), { recursive: true })
+  writeFileSync(filePath, content)
+}
+
+const buildCodeError = (code: string) =>
+  Object.assign(new Error(`${code}: simulated`), { code })
+
+describe("templateStore — an unreadable file is never overwritten", () => {
+  const unreadableContents = [
+    {
+      label: "malformed JSON",
+      content: "this is not json",
+    },
+    { label: "JSON null", content: "null" },
+    {
+      label: "a future version",
+      content: JSON.stringify({
+        version: 2,
+        templates: [{ id: "kept" }],
+      }),
+    },
+    {
+      label: "templates that is not a list",
+      content: JSON.stringify({
+        version: 1,
+        templates: "oops",
+      }),
+    },
+  ]
+
+  unreadableContents.forEach(({ label, content }) => {
+    test(`${label}: every operation rejects and the file is left byte-for-byte unchanged`, async () => {
+      const { scratchDir, store } = setup()
+      const filePath = join(scratchDir, "templates.json")
+      stageTemplatesFile({ filePath, content })
+
+      await expect(store.listTemplates()).rejects.toThrow(
+        filePath,
+      )
+      await expect(
+        store.getTemplate("kept"),
+      ).rejects.toThrow(filePath)
+      await expect(
+        store.createTemplate({
+          name: "Movie Workflow",
+          yaml: SAMPLE_YAML,
+        }),
+      ).rejects.toThrow("left unchanged")
+      await expect(
+        store.updateTemplate("kept", { yaml: SAMPLE_YAML }),
+      ).rejects.toThrow("left unchanged")
+      await expect(
+        store.deleteTemplate("kept"),
+      ).rejects.toThrow("left unchanged")
+
+      expect(await readFile(filePath, "utf8")).toBe(content)
+      expect(await readdir(scratchDir)).toEqual([
+        "templates.json",
+      ])
+    })
+  })
+
+  test("a transient read error does not wipe saved templates on the next write", async () => {
     const { scratchDir, store } = setup()
     const filePath = join(scratchDir, "templates.json")
-    // memfs needs the parent dir to exist before a sync write.
-    const fs = await import("node:fs")
-    fs.mkdirSync(dirname(filePath), { recursive: true })
-    writeFileSync(filePath, "this is not json")
+    await store.createTemplate({
+      name: "Movie Workflow",
+      yaml: SAMPLE_YAML,
+    })
+    const savedContent = await readFile(filePath, "utf8")
+
+    const readFileSpy = vi
+      .spyOn(fsPromises, "readFile")
+      .mockRejectedValueOnce(buildCodeError("EIO"))
+    await expect(
+      store.createTemplate({
+        name: "Show Workflow",
+        yaml: SAMPLE_YAML,
+      }),
+    ).rejects.toThrow("could not be read (EIO)")
+    readFileSpy.mockRestore()
+    expect(await readFile(filePath, "utf8")).toBe(
+      savedContent,
+    )
+
+    // Once the read succeeds again, the earlier template is still there
+    // and the retried write lands beside it.
+    await store.createTemplate({
+      name: "Show Workflow",
+      yaml: SAMPLE_YAML,
+    })
     const list = await store.listTemplates()
-    expect(list).toEqual([])
+    expect(list.map((item) => item.id)).toEqual([
+      "movie-workflow",
+      "show-workflow",
+    ])
+  })
+
+  test("a read error such as EISDIR rejects instead of reading as empty", async () => {
+    const { scratchDir, store } = setup()
+    const filePath = join(scratchDir, "templates.json")
+    mkdirSync(filePath, { recursive: true })
+    await expect(store.listTemplates()).rejects.toThrow(
+      "could not be read",
+    )
+    await expect(
+      store.createTemplate({
+        name: "Movie Workflow",
+        yaml: SAMPLE_YAML,
+      }),
+    ).rejects.toThrow("could not be read")
   })
 })
 
