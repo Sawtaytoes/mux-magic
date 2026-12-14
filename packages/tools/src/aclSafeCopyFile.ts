@@ -229,9 +229,10 @@ const emitCompletionEvent = async (
  * file under the real destination name.
  *
  * The deterministic temp suffix is intentional: a leftover from a
- * crashed prior run is recognizable, and the next attempt overwrites
- * it before the rename (temps are inherently orphaned data, so this
- * is the desired recovery behavior).
+ * crashed prior run is recognizable, and the next attempt removes it
+ * before copying (temps are inherently orphaned data, so this is the
+ * desired recovery behavior). It is removed rather than overwritten
+ * because a leftover temp of a read-only source is itself read-only.
  *
  * Built to work around an EPERM that libuv's `fs.copyFile` hits on
  * TrueNAS ZFS datasets configured with `aclmode=restricted` — the
@@ -257,6 +258,10 @@ export const aclSafeCopyFile = async (
     path: destination,
   })
   options?.assertWritablePath?.({
+    isLinkFollowed: false,
+    path: tempPath,
+  })
+  options?.assertWritablePath?.({
     isLinkFollowed: true,
     path: tempPath,
   })
@@ -270,6 +275,15 @@ export const aclSafeCopyFile = async (
   const onProgress = options?.onProgress
 
   try {
+    // A temp left by an interrupted earlier copy is removed, not opened
+    // for writing. The kernel tier gives the temp the source's mode, so
+    // the temp of a read-only source (Blu-ray metadata, a 0444 file) is
+    // read-only too, and opening it again fails EACCES on every retry.
+    // Removing the directory entry needs no write permission on the
+    // file, never follows a link at that path, and leaves the source
+    // untouched.
+    await safeUnlink(tempPath)
+
     // Always try the kernel block-copy first — it's dramatically
     // faster, and the streaming tier loses the speedup just to
     // animate a progress bar mid-file. When `onProgress` is set we
