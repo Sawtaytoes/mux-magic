@@ -21,16 +21,35 @@ const trackNameArgsOf = (
       ]
     : []
 
+// mkvmerge applies `--sync` to the NEXT input file only, so the offset
+// is repeated before every subtitle file. A single `--sync` ahead of the
+// list shifted the first file and left the rest (a signs track beside
+// its dialogue track) at their original times.
+const syncArgsOf = (
+  offsetInMilliseconds: number | undefined,
+) =>
+  offsetInMilliseconds
+    ? ["--sync", `-1:${offsetInMilliseconds}`]
+    : []
+
 // The track name is provenance — which group the subs came from. A
 // standalone subtitle file can't carry it, so extraction encodes it into
 // the filename and this puts it back on the muxed track.
-export const buildSubtitleSourceArgs = (
-  subtitlesFilesPaths: ReadonlyArray<string>,
-) =>
+export const buildSubtitleSourceArgs = ({
+  offsetInMilliseconds,
+  subtitlesFilesPaths,
+}: {
+  offsetInMilliseconds?: number
+  subtitlesFilesPaths: ReadonlyArray<string>
+}) =>
   subtitlesFilesPaths.flatMap((subtitleFilePath) =>
-    trackNameArgsOf(
-      findEncodedTrackName(subtitleFilePath),
-    ).concat(subtitleFilePath),
+    syncArgsOf(offsetInMilliseconds)
+      .concat(
+        trackNameArgsOf(
+          findEncodedTrackName(subtitleFilePath),
+        ),
+      )
+      .concat(subtitleFilePath),
   )
 
 type MergeSubtitlesMkvMergeRequiredProps = {
@@ -75,11 +94,10 @@ export const mergeSubtitlesMkvMerge = ({
       "--no-buttons",
       "--no-global-tags",
 
-      ...(offsetInMilliseconds
-        ? ["--sync", `-1:${offsetInMilliseconds}`]
-        : []),
-
-      ...buildSubtitleSourceArgs(subtitlesFilesPaths),
+      ...buildSubtitleSourceArgs({
+        offsetInMilliseconds,
+        subtitlesFilesPaths,
+      }),
 
       ...(chaptersFilePath
         ? ["--chapters", chaptersFilePath]

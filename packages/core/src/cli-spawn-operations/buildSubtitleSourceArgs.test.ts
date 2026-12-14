@@ -18,9 +18,9 @@ const pathForTrackName = (trackName: string) =>
 describe("buildSubtitleSourceArgs", () => {
   test("passes a path through untouched when it carries no name", () => {
     expect(
-      buildSubtitleSourceArgs([
-        "Episode 01.track3.eng.ass",
-      ]),
+      buildSubtitleSourceArgs({
+        subtitlesFilesPaths: ["Episode 01.track3.eng.ass"],
+      }),
     ).toEqual(["Episode 01.track3.eng.ass"])
   })
 
@@ -30,7 +30,9 @@ describe("buildSubtitleSourceArgs", () => {
     )
 
     expect(
-      buildSubtitleSourceArgs([subtitleFilePath]),
+      buildSubtitleSourceArgs({
+        subtitlesFilesPaths: [subtitleFilePath],
+      }),
     ).toEqual([
       "--track-name",
       "0:Full Subtitles [koala]",
@@ -40,29 +42,37 @@ describe("buildSubtitleSourceArgs", () => {
 
   test("restores a name containing a path separator", () => {
     expect(
-      buildSubtitleSourceArgs([
-        pathForTrackName(
-          "Signs/Songs/NEPs [iKaos/corre/moi15moi]",
-        ),
-      ])[1],
+      buildSubtitleSourceArgs({
+        subtitlesFilesPaths: [
+          pathForTrackName(
+            "Signs/Songs/NEPs [iKaos/corre/moi15moi]",
+          ),
+        ],
+      })[1],
     ).toBe("0:Signs & Songs [iKaos/corre/moi15moi]")
   })
 
   test("keeps an unattributed edit marker", () => {
     expect(
-      buildSubtitleSourceArgs([
-        pathForTrackName("Full Subtitles [MTBB Modified]"),
-      ])[1],
+      buildSubtitleSourceArgs({
+        subtitlesFilesPaths: [
+          pathForTrackName(
+            "Full Subtitles [MTBB Modified]",
+          ),
+        ],
+      })[1],
     ).toBe("0:Full Subtitles [MTBB] (edited)")
   })
 
   test("keeps the credited editor", () => {
     expect(
-      buildSubtitleSourceArgs([
-        pathForTrackName(
-          "Full Subtitles [Chihiro (ed. Kametsu)]",
-        ),
-      ])[1],
+      buildSubtitleSourceArgs({
+        subtitlesFilesPaths: [
+          pathForTrackName(
+            "Full Subtitles [Chihiro (ed. Kametsu)]",
+          ),
+        ],
+      })[1],
     ).toBe("0:Full Subtitles [Chihiro] (edited by Kametsu)")
   })
 
@@ -75,7 +85,9 @@ describe("buildSubtitleSourceArgs", () => {
     )
 
     expect(
-      buildSubtitleSourceArgs([dialoguePath, signsPath]),
+      buildSubtitleSourceArgs({
+        subtitlesFilesPaths: [dialoguePath, signsPath],
+      }),
     ).toEqual([
       "--track-name",
       "0:Full Subtitles [koala]",
@@ -84,5 +96,54 @@ describe("buildSubtitleSourceArgs", () => {
       "0:Signs & Songs [koala]",
       signsPath,
     ])
+  })
+
+  test("applies an offset to every subtitle file, not only the first", () => {
+    const dialoguePath = pathForTrackName(
+      "Dialogue [koala]",
+    )
+    const signsPath = pathForTrackName(
+      "Signs & Songs [koala]",
+    )
+
+    expect(
+      buildSubtitleSourceArgs({
+        offsetInMilliseconds: 1001,
+        subtitlesFilesPaths: [dialoguePath, signsPath],
+      }),
+    ).toEqual([
+      "--sync",
+      "-1:1001",
+      "--track-name",
+      "0:Full Subtitles [koala]",
+      dialoguePath,
+      "--sync",
+      "-1:1001",
+      "--track-name",
+      "0:Signs & Songs [koala]",
+      signsPath,
+    ])
+  })
+
+  test("applies a negative offset to an unnamed file", () => {
+    expect(
+      buildSubtitleSourceArgs({
+        offsetInMilliseconds: -250,
+        subtitlesFilesPaths: ["Episode 01.track3.eng.ass"],
+      }),
+    ).toEqual([
+      "--sync",
+      "-1:-250",
+      "Episode 01.track3.eng.ass",
+    ])
+  })
+
+  test("adds no sync for a zero offset", () => {
+    expect(
+      buildSubtitleSourceArgs({
+        offsetInMilliseconds: 0,
+        subtitlesFilesPaths: ["Episode 01.track3.eng.ass"],
+      }),
+    ).toEqual(["Episode 01.track3.eng.ass"])
   })
 })
