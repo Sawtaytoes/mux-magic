@@ -26,12 +26,14 @@ const { extractSubtitleTracks } = await import(
 
 type SubtitleTrackInput = {
   codecId: string
+  isForcedTrack?: boolean
   language: string
   number: number
 }
 
 const makeSubtitleTrack = ({
   codecId,
+  isForcedTrack = false,
   language,
   number,
 }: SubtitleTrackInput): Track => ({
@@ -42,7 +44,7 @@ const makeSubtitleTrack = ({
     codec_private_length: 0,
     isDefaultTrack: false,
     isEnabledTrack: true,
-    isForcedTrack: false,
+    isForcedTrack,
     language: language as Track["properties"]["language"],
     num_index_entries: 0,
     number,
@@ -90,6 +92,41 @@ describe(extractSubtitles.name, () => {
         "/work/EXTRACTED-SUBTITLES/episode.mkv/track.ass",
       ]),
     )
+  })
+
+  test("passes each track's forced flag to the extractor", async () => {
+    vi.mocked(getMkvInfo).mockReturnValue(
+      of(
+        makeMkvInfoWithSubtitleTracks([
+          {
+            codecId: "S_TEXT/ASS",
+            language: "eng",
+            number: 3,
+          },
+          {
+            codecId: "S_TEXT/ASS",
+            isForcedTrack: true,
+            language: "eng",
+            number: 4,
+          },
+        ]),
+      ),
+    )
+
+    await firstValueFrom(
+      extractSubtitles({
+        isRecursive: false,
+        sourcePath: "/work",
+      }).pipe(toArray()),
+    )
+
+    expect(
+      vi
+        .mocked(extractSubtitleTracks)
+        .mock.calls[0][0].tracks.map(
+          (track) => track.isForced,
+        ),
+    ).toEqual([false, true])
   })
 
   test("typesMode 'none' with empty languages extracts every subtitle track", async () => {
