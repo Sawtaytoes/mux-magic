@@ -3,7 +3,7 @@ import { getBlockAdditionMappings } from "../cli-spawn-operations/getBlockAdditi
 import {
   type BlockAdditionMapping,
   findLostBlockAdditionMappings,
-} from "./parseBlockAdditionMappings.js"
+} from "./parseMatroskaBlockAdditionMappings.js"
 
 const describeMappings = (
   mappings: BlockAdditionMapping[],
@@ -28,7 +28,7 @@ export const assertNoBlockAdditionMappings = ({
     map((mappings) => {
       if (mappings.length > 0) {
         throw new Error(
-          `${commandName} refuses "${filePath}": it has Matroska block additions (${describeMappings(mappings)}), such as Dolby Vision, and ${commandName} rewrites the video through ffmpeg, which drops them. Remux this file with mkvmerge instead.`,
+          `${commandName} refuses "${filePath}": it has Matroska block additions (${describeMappings(mappings)}), such as Dolby Vision, and ${commandName} rewrites the video through ffmpeg, which drops the ones it does not know, such as the Dolby Vision enhancement-layer configuration hvcE. Remux this file with mkvmerge instead.`,
         )
       }
 

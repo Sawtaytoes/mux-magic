@@ -1,6 +1,6 @@
 import { dirname } from "node:path"
 import { addFolderNameBeforeFilename } from "@mux-magic/tools"
-import { concatMap, map, of } from "rxjs"
+import { concatMap, map, of, throwIfEmpty } from "rxjs"
 import type { Track } from "../tools/getMkvInfo.js"
 import { makeDirectory } from "../tools/guardedFileWrites.js"
 import { REORDERED_TRACKS_FOLDER_NAME } from "../tools/outputFolderNames.js"
@@ -65,6 +65,16 @@ export const reorderTracksMkvMerge = ({
           videoTrackIndexes,
         }),
         outputFilePath,
-      }).pipe(map(() => outputFilePath)),
+      }).pipe(
+        // runMkvMerge logs a failure and completes without a value. The
+        // command must not then skip its checks and report success.
+        throwIfEmpty(
+          () =>
+            new Error(
+              `mkvmerge could not reorder the tracks of "${filePath}"; see the mkvmerge log above.`,
+            ),
+        ),
+        map(() => outputFilePath),
+      ),
     ),
   )

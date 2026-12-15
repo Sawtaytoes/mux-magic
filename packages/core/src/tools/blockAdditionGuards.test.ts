@@ -6,7 +6,7 @@ import {
   test,
   vi,
 } from "vitest"
-import type { BlockAdditionMapping } from "./parseBlockAdditionMappings.js"
+import type { BlockAdditionMapping } from "./parseMatroskaBlockAdditionMappings.js"
 
 // getBlockAdditionMappings is auto-mocked globally in vitest.setup.ts.
 const { getBlockAdditionMappings } = await import(

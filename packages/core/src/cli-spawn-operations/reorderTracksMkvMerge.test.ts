@@ -1,4 +1,4 @@
-import { firstValueFrom, of } from "rxjs"
+import { EMPTY, firstValueFrom, of } from "rxjs"
 import { describe, expect, test, vi } from "vitest"
 import type {
   MkvTookNixTrackType,
@@ -74,5 +74,23 @@ describe(reorderTracksMkvMerge.name, () => {
       outputFilePath: "/media/REORDERED-TRACKS/feature.mkv",
     })
     expect(vi.mocked(runFfmpeg)).not.toHaveBeenCalled()
+  })
+
+  test("fails when mkvmerge could not write the output", async () => {
+    vi.mocked(runMkvMerge).mockReturnValue(EMPTY)
+
+    await expect(
+      firstValueFrom(
+        reorderTracksMkvMerge({
+          audioTrackIndexes: [],
+          filePath: "/media/feature.mkv",
+          subtitlesTrackIndexes: [],
+          tracks: [makeTrack({ id: 0, type: "video" })],
+          videoTrackIndexes: [],
+        }),
+      ),
+    ).rejects.toThrow(
+      'mkvmerge could not reorder the tracks of "/media/feature.mkv"',
+    )
   })
 })

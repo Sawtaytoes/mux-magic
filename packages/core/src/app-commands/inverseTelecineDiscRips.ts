@@ -36,7 +36,8 @@ export const inverseTelecineDiscRips = ({
     filterIsVideoFile(),
     withFileProgress((fileInfo) =>
       // inverseTelecineVideo re-encodes the video through ffmpeg, which
-      // drops Dolby Vision and other Matroska block additions.
+      // drops Dolby Vision and other Matroska block additions. DVD
+      // material has none; this is a guard only.
       assertNoBlockAdditionMappings({
         commandName: "inverseTelecineDiscRips",
         filePath: fileInfo.fullPath,

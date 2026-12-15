@@ -232,6 +232,18 @@ vi.mock(
 )
 
 vi.mock(
+  "./src/cli-spawn-operations/replaceFlacWithPcmAudioMkvMerge.js",
+  () => ({
+    getPcmTrackFilePath: makeSpawnOpFn(
+      "getPcmTrackFilePath",
+    ),
+    replaceFlacWithPcmAudioMkvMerge: makeSpawnOpFn(
+      "replaceFlacWithPcmAudioMkvMerge",
+    ),
+  }),
+)
+
+vi.mock(
   "./src/cli-spawn-operations/reorderTracksFfmpeg.js",
   () => ({
     reorderTracksFfmpeg: makeSpawnOpFn(

@@ -42,7 +42,7 @@ pnpm media <command> --help        # options for a specific command
 | `renameMovieClipDownloads` | `<sourcePath>` | Rename TomSawyer AVSForums movie clips to the demo format. |
 | `reorderTracks` | `<sourcePath>` | Reorder video, audio, or subtitle tracks by index. Video is always first. Matroska files go through mkvmerge, which keeps Dolby Vision and other block additions. |
 | `replaceAttachments` | `<sourceFilesPath> <destinationFilesPath>` | Copy font/attachment files from source MKVs into matching destination MKVs. |
-| `replaceFlacWithPcmAudio` | `<sourcePath>` | Convert FLAC audio tracks to PCM at the same bit depth. Refuses a Matroska file with Dolby Vision or other block additions, because the ffmpeg remux would drop them. |
+| `replaceFlacWithPcmAudio` | `<sourcePath>` | Convert FLAC audio tracks to PCM at the same bit depth. Matroska files are muxed with mkvmerge, which keeps Dolby Vision and other block additions. |
 | `replaceTracks` | `<sourceFilesPath> <destinationFilesPath> [offsets...]` | Replace audio, subtitle, or chapter tracks in destination files with tracks from matching source files. |
 | `setDisplayWidth` | `<sourcePath>` | Override the display width (DAR) of video files. Useful for correcting 4:3 vs 16:9 on anamorphic DVD rips. |
 | `splitChapters` | `<sourcePath> <chapterSplits...>` | Split a large file into separate files at given chapter boundaries. Useful for disc rips that contain multiple episodes. Each part's `Chapter NN` names are renumbered to start at 1; pass `--no-isRenumberingChapters` to keep the play-all numbering. |
