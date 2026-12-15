@@ -3,7 +3,7 @@ import { useAtomValue } from "jotai"
 import { useEffect } from "react"
 
 import { useLogStream } from "../../hooks/useLogStream"
-import { logsByJobIdAtom } from "../../state/logsByJobIdAtom"
+import { getLogEntriesAtom } from "../../state/logEntriesAtom"
 import { CopyTextButton } from "../CopyTextButton/CopyTextButton"
 
 const LOGS_KEY = "logs"
@@ -53,8 +53,7 @@ export const JobLogsDisclosure = ({
   jobId: string
   jobStatus: string
 }) => {
-  const logsByJobId = useAtomValue(logsByJobIdAtom)
-  const lines = logsByJobId.get(jobId) ?? []
+  const lines = useAtomValue(getLogEntriesAtom(jobId))
   const { connect } = useLogStream(jobId)
 
   useEffect(() => {

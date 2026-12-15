@@ -8,9 +8,9 @@ import { createStore, Provider } from "jotai"
 import { describe, expect, test } from "vitest"
 
 import {
+  getLogEntriesAtom,
   type LogEntry,
-  logsByJobIdAtom,
-} from "../../state/logsByJobIdAtom"
+} from "../../state/logEntriesAtom"
 // `LogViewer`'s pane is capped by `max-h-64`, and the cap is the whole
 // point here — without a stylesheet the pane is always as tall as its
 // content, `scrollHeight === clientHeight`, and every assertion below
@@ -27,7 +27,7 @@ const renderStepLogs = (lines: string[]) => {
     line,
   }))
 
-  store.set(logsByJobIdAtom, new Map([[JOB_ID, entries]]))
+  store.set(getLogEntriesAtom(JOB_ID), entries)
 
   return render(
     <Provider store={store}>
