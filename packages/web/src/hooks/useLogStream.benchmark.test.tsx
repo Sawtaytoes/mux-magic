@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 import { createStore, Provider } from "jotai"
 import { Profiler, useEffect } from "react"
 import {
@@ -27,6 +27,9 @@ import { useLogStream } from "./useLogStream"
 //     packages/web/src/hooks/useLogStream.benchmark.test.tsx
 
 const JOB_IDS = ["job_one", "job_two", "job_three"]
+// A mounted view whose job sends nothing. It must not render again at all,
+// whichever other job is busy.
+const QUIET_JOB_ID = "job_quiet"
 const TOTAL_LINES = Number(
   import.meta.env.VITE_LOG_STREAM_BENCHMARK_LINES ?? 3_000,
 )
@@ -138,7 +141,10 @@ const StreamConnection = ({ jobId }: { jobId: string }) => {
 describe("useLogStream — a busy stream across three jobs", () => {
   test("each log view re-renders at most once per frame, and only for its own job", () => {
     const renderCountsByJobId = new Map(
-      JOB_IDS.map((jobId) => [jobId, 0]),
+      JOB_IDS.concat(QUIET_JOB_ID).map((jobId) => [
+        jobId,
+        0,
+      ]),
     )
     const countRender = (jobId: string) => {
       renderCountsByJobId.set(
@@ -160,12 +166,16 @@ describe("useLogStream — a busy stream across three jobs", () => {
             </Profiler>
           </div>
         ))}
+        <Profiler
+          id={QUIET_JOB_ID}
+          onRender={() => countRender(QUIET_JOB_ID)}
+        >
+          <StepLogs jobId={QUIET_JOB_ID} />
+        </Profiler>
       </Provider>,
     )
 
-    const mountRenderCount = renderCountsByJobId.get(
-      JOB_IDS[0],
-    )
+    const mountRenderCounts = new Map(renderCountsByJobId)
     const frameDurations = Array.from(
       { length: FRAME_COUNT },
       (_, frameIndex) => {
@@ -200,11 +210,18 @@ describe("useLogStream — a busy stream across three jobs", () => {
     const lastTenFrames = frameDurations
       .slice(-10)
       .reduce((sum, duration) => sum + duration, 0)
-    const renderCounts = JOB_IDS.map(
-      (jobId) =>
-        (renderCountsByJobId.get(jobId) ?? 0) -
-        (mountRenderCount ?? 0),
-    )
+    const countRendersSinceMount = (jobId: string) =>
+      (renderCountsByJobId.get(jobId) ?? 0) -
+      (mountRenderCounts.get(jobId) ?? 0)
+    const renderCounts = JOB_IDS.map(countRendersSinceMount)
+    // Each busy view's accordion is labeled "Logs (<count> lines)".
+    const deliveredLineCounts = screen
+      .getAllByRole("button", {
+        name: /^Logs \(\d+ lines?\)/,
+      })
+      .map((trigger) =>
+        Number(trigger.textContent?.match(/\d+/)?.[0]),
+      )
 
     console.info(
       JSON.stringify({
@@ -225,6 +242,14 @@ describe("useLogStream — a busy stream across three jobs", () => {
       }),
     )
 
+    expect(deliveredLineCounts).toHaveLength(JOB_IDS.length)
+    expect(
+      deliveredLineCounts.reduce(
+        (sum, lineCount) => sum + lineCount,
+        0,
+      ),
+    ).toBe(TOTAL_LINES)
+    expect(countRendersSinceMount(QUIET_JOB_ID)).toBe(0)
     renderCounts.forEach((renderCount) => {
       expect(renderCount).toBeLessThanOrEqual(
         FRAME_COUNT + LOG_VIEWER_OWN_RENDERS,
