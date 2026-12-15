@@ -489,8 +489,16 @@ const findTracksThroughSeekHeads = async ({
     })) ??
     findTracksThroughSeekHeads({
       readBytes,
+      // Each SeekHead is queued once, so a SeekHead that names itself
+      // or repeats an entry cannot grow the queue.
       remainingSeekHeadPositions: otherPositions.concat(
-        getTargetPositions(seekHeadId),
+        getTargetPositions(seekHeadId).filter(
+          (position, index, positions) =>
+            positions.indexOf(position) === index &&
+            position !== seekHeadPosition &&
+            !otherPositions.includes(position) &&
+            !visitedSeekHeadPositions.includes(position),
+        ),
       ),
       segmentDataStart,
       visitedSeekHeadPositions:

@@ -1,5 +1,11 @@
 import { vol } from "memfs"
-import { defer, EMPTY, firstValueFrom, of } from "rxjs"
+import {
+  defer,
+  EMPTY,
+  firstValueFrom,
+  NEVER,
+  of,
+} from "rxjs"
 import {
   beforeEach,
   describe,
@@ -13,6 +19,22 @@ import type { Track } from "../tools/getMkvInfo.js"
 // is unmocked here to override the global auto-mock from
 // vitest.setup.ts. runFfmpeg and runMkvMerge stay auto-mocked.
 vi.unmock("./replaceFlacWithPcmAudioMkvMerge.js")
+
+// The real unlink, wrapped so the test can count the removals.
+vi.mock(
+  "../tools/guardedFileWrites.js",
+  async (importOriginal) => {
+    const actual =
+      await importOriginal<
+        typeof import("../tools/guardedFileWrites.js")
+      >()
+    return { ...actual, unlink: vi.fn(actual.unlink) }
+  },
+)
+
+const { unlink } = await import(
+  "../tools/guardedFileWrites.js"
+)
 
 const { runFfmpeg } = await import("./runFfmpeg.js")
 const { runMkvMerge } = await import("./runMkvMerge.js")
@@ -161,6 +183,41 @@ describe(replaceFlacWithPcmAudioMkvMerge.name, () => {
         "/media/AUDIO-CONVERTED/feature.pcm-track-1.mka",
       ),
     ).toBe(false)
+
+    // Let any detached cleanup run, then check it removed the file once.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 0)
+    })
+    expect(vi.mocked(unlink)).toHaveBeenCalledTimes(1)
+  })
+
+  test("removes the PCM files when the job is canceled", async () => {
+    vol.mkdirSync("/media/AUDIO-CONVERTED", {
+      recursive: true,
+    })
+    mockFfmpegWritingPcmFile()
+    vi.mocked(runMkvMerge).mockReturnValue(NEVER)
+
+    const subscription = replaceFlacWithPcmAudioMkvMerge({
+      filePath: "/media/feature.mkv",
+      flacTracks,
+      outputFolderName: "AUDIO-CONVERTED",
+      tracks,
+    }).subscribe()
+
+    await vi.waitFor(() => {
+      expect(vi.mocked(runMkvMerge)).toHaveBeenCalled()
+    })
+    subscription.unsubscribe()
+
+    await vi.waitFor(() => {
+      expect(
+        vol.existsSync(
+          "/media/AUDIO-CONVERTED/feature.pcm-track-1.mka",
+        ),
+      ).toBe(false)
+    })
+    expect(vi.mocked(unlink)).toHaveBeenCalledTimes(1)
   })
 
   test("fails, and removes the PCM file, when mkvmerge could not mux", async () => {

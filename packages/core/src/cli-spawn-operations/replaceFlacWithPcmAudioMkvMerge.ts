@@ -10,6 +10,7 @@ import {
   finalize,
   from,
   map,
+  shareReplay,
   throwError,
   throwIfEmpty,
   toArray,
@@ -94,59 +95,71 @@ export const replaceFlacWithPcmAudioMkvMerge = ({
   })
 
   return makeDirectory(dirname(outputFilePath)).pipe(
-    concatMap(() => from(flacTracks)),
-    concatMap((flacTrack, index) =>
-      runFfmpeg({
-        args: buildFlacTrackToPcmFfmpegArgs(flacTrack),
-        inputFilePaths: [filePath],
-        outputFilePath: pcmTracks[index].pcmFilePath,
-      }).pipe(
-        // runFfmpeg completes without a value when ffmpeg fails. Muxing
-        // then would drop that FLAC track with nothing in its place.
-        throwIfEmpty(
-          () =>
-            new Error(
-              `ffmpeg could not convert FLAC audio track ${flacTrack.audioTrackIndex} of "${filePath}" to PCM.`,
+    concatMap(() => {
+      // Removes the PCM files once per run, whichever of success,
+      // failure, and cancellation reaches it first; later callers wait
+      // on, or replay, that one removal.
+      const removePcmTrackFilesOnce = defer(() =>
+        removePcmTrackFiles(pcmFilePaths),
+      ).pipe(shareReplay(1))
+
+      return from(flacTracks).pipe(
+        concatMap((flacTrack, index) =>
+          runFfmpeg({
+            args: buildFlacTrackToPcmFfmpegArgs(flacTrack),
+            inputFilePaths: [filePath],
+            outputFilePath: pcmTracks[index].pcmFilePath,
+          }).pipe(
+            // runFfmpeg completes without a value when ffmpeg fails. Muxing
+            // then would drop that FLAC track with nothing in its place.
+            throwIfEmpty(
+              () =>
+                new Error(
+                  `ffmpeg could not convert FLAC audio track ${flacTrack.audioTrackIndex} of "${filePath}" to PCM.`,
+                ),
             ),
+          ),
         ),
-      ),
-    ),
-    toArray(),
-    concatMap(() =>
-      runMkvMerge({
-        args: buildReplaceFlacMkvMergeArgs({
-          filePath,
-          pcmTracks,
-          tracks,
+        toArray(),
+        concatMap(() =>
+          runMkvMerge({
+            args: buildReplaceFlacMkvMergeArgs({
+              filePath,
+              pcmTracks,
+              tracks,
+            }),
+            outputFilePath,
+          }).pipe(
+            // runMkvMerge logs a failure and completes without a value. The
+            // command must not then report the file as converted.
+            throwIfEmpty(
+              () =>
+                new Error(
+                  `mkvmerge could not mux the PCM audio into "${outputFilePath}"; see the mkvmerge log above.`,
+                ),
+            ),
+          ),
+        ),
+        // The PCM files are removed before the output path is emitted,
+        // so they are gone when the caller sees the result.
+        concatMap(() =>
+          removePcmTrackFilesOnce.pipe(
+            map(() => outputFilePath),
+          ),
+        ),
+        catchError((error: unknown) =>
+          removePcmTrackFilesOnce.pipe(
+            concatMap(() => throwError(() => error)),
+          ),
+        ),
+        // A canceled job unsubscribes before either path above runs.
+        // Remove the files then too, without waiting.
+        finalize(() => {
+          removePcmTrackFilesOnce.subscribe({
+            error: () => {},
+          })
         }),
-        outputFilePath,
-      }).pipe(
-        // runMkvMerge logs a failure and completes without a value. The
-        // command must not then report the file as converted.
-        throwIfEmpty(
-          () =>
-            new Error(
-              `mkvmerge could not mux the PCM audio into "${outputFilePath}"; see the mkvmerge log above.`,
-            ),
-        ),
-      ),
-    ),
-    // The PCM files are removed before the output path is emitted, so
-    // they are gone when the caller sees the result.
-    concatMap(() =>
-      defer(() => removePcmTrackFiles(pcmFilePaths)).pipe(
-        map(() => outputFilePath),
-      ),
-    ),
-    catchError((error: unknown) =>
-      defer(() => removePcmTrackFiles(pcmFilePaths)).pipe(
-        concatMap(() => throwError(() => error)),
-      ),
-    ),
-    // A canceled job unsubscribes before either path above runs. Remove
-    // the files then too, without waiting.
-    finalize(() => {
-      removePcmTrackFiles(pcmFilePaths).catch(() => {})
+      )
     }),
   )
 }

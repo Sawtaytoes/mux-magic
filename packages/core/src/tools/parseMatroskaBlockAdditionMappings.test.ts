@@ -193,6 +193,31 @@ describe(readMatroskaBlockAdditionMappings.name, () => {
     ).toEqual(["0:video:dvcC", "0:video:hvcE"])
   })
 
+  test("reads a SeekHead that names itself thousands of times without overflowing the stack", async () => {
+    expect(
+      describeMappings(
+        await readMatroskaBlockAdditionMappings(
+          readFrom(
+            Buffer.concat([
+              ebmlHeader(),
+              element(
+                matroskaIds.segment,
+                seekHead(
+                  Array.from({ length: 20_000 }, () => ({
+                    id: matroskaIds.seekHead,
+                    relativePosition: 0,
+                  })),
+                ),
+                dolbyVisionTracks(),
+                cluster(),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    ).toEqual(["0:video:dvcC", "0:video:hvcE"])
+  })
+
   test("stops following SeekHeads once one names a Tracks element that reads", async () => {
     const unreadSeekHeadRelativePosition = 1_000_000
     const buildFile = (tracksRelativePosition: number) =>
