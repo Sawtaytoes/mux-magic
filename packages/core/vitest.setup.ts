@@ -150,6 +150,15 @@ vi.mock(
 )
 
 vi.mock(
+  "./src/cli-spawn-operations/getBlockAdditionMappings.js",
+  () => ({
+    getBlockAdditionMappings: makeSpawnOpFn(
+      "getBlockAdditionMappings",
+    ),
+  }),
+)
+
+vi.mock(
   "./src/cli-spawn-operations/getChapters.js",
   () => ({
     FALLBACK_TIMECODE: "00:00:00.000000000",
@@ -242,6 +251,9 @@ vi.mock(
     reorderTracksMkvMerge: makeSpawnOpFn(
       "reorderTracksMkvMerge",
     ),
+    reorderTracksMkvMergeDefaultProps: {
+      outputFolderName: "REORDERED-TRACKS",
+    },
   }),
 )
 

@@ -1,59 +1,70 @@
 import { dirname } from "node:path"
 import { addFolderNameBeforeFilename } from "@mux-magic/tools"
-import { concatMap, from, map, of } from "rxjs"
-import { mkdir } from "../tools/guardedFileWrites.js"
+import { concatMap, map, of } from "rxjs"
+import type { Track } from "../tools/getMkvInfo.js"
+import { makeDirectory } from "../tools/guardedFileWrites.js"
 import { REORDERED_TRACKS_FOLDER_NAME } from "../tools/outputFolderNames.js"
+import {
+  buildReorderTracksMkvMergeArgs,
+  type ReorderTrackIndexes,
+} from "../tools/reorderTracksArgs.js"
 import { runMkvMerge } from "./runMkvMerge.js"
 
 export const reorderTracksFolderName =
   REORDERED_TRACKS_FOLDER_NAME
 
+type ReorderTracksMkvMergeRequiredProps =
+  ReorderTrackIndexes & {
+    filePath: string
+    // The file's tracks from `mkvmerge --identify`, which map each
+    // per-type index to the track ID mkvmerge needs.
+    tracks: Track[]
+  }
+
+type ReorderTracksMkvMergeOptionalProps = {
+  outputFolderName?: string
+}
+
+export type ReorderTracksMkvMergeProps =
+  ReorderTracksMkvMergeRequiredProps &
+    ReorderTracksMkvMergeOptionalProps
+
+export const reorderTracksMkvMergeDefaultProps = {
+  outputFolderName: REORDERED_TRACKS_FOLDER_NAME,
+} satisfies ReorderTracksMkvMergeOptionalProps
+
+// Reorders a Matroska file's tracks with mkvmerge, which keeps Dolby
+// Vision (`dvcC`, `hvcE`) and other block additions that an ffmpeg
+// remux drops. Emits the output file path.
 export const reorderTracksMkvMerge = ({
   audioTrackIndexes,
   filePath,
+  outputFolderName = reorderTracksMkvMergeDefaultProps.outputFolderName,
   subtitlesTrackIndexes,
+  tracks,
   videoTrackIndexes,
-}: {
-  audioTrackIndexes: number[]
-  filePath: string
-  subtitlesTrackIndexes: number[]
-  videoTrackIndexes: number[]
-}) =>
+}: ReorderTracksMkvMergeProps) =>
   of(
     addFolderNameBeforeFilename({
       filePath,
-      folderName: reorderTracksFolderName,
+      folderName: outputFolderName,
     }),
   ).pipe(
     concatMap((outputFilePath) =>
-      from(
-        mkdir(dirname(outputFilePath), { recursive: true }),
-      ).pipe(map(() => outputFilePath)),
+      makeDirectory(dirname(outputFilePath)).pipe(
+        map(() => outputFilePath),
+      ),
     ),
     concatMap((outputFilePath) =>
       runMkvMerge({
-        args: [
+        args: buildReorderTracksMkvMergeArgs({
+          audioTrackIndexes,
           filePath,
-
-          "--track-order",
-          videoTrackIndexes
-            .map((videoTrackIndex) =>
-              "0:".concat(String(videoTrackIndex)),
-            )
-            .concat(
-              audioTrackIndexes.map((audioTrackIndex) =>
-                "0:".concat(String(audioTrackIndex)),
-              ),
-            )
-            .concat(
-              subtitlesTrackIndexes.map(
-                (subtitlesTrackIndex) =>
-                  "0:".concat(String(subtitlesTrackIndex)),
-              ),
-            )
-            .join(","),
-        ],
+          subtitlesTrackIndexes,
+          tracks,
+          videoTrackIndexes,
+        }),
         outputFilePath,
-      }),
+      }).pipe(map(() => outputFilePath)),
     ),
   )

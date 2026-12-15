@@ -19,6 +19,7 @@ import {
 } from "../cli-spawn-operations/getChapters.js"
 import { mergeMediaFiles } from "../cli-spawn-operations/mergeMediaFiles.js"
 import { splitSegmentFfmpeg } from "../cli-spawn-operations/splitChaptersFfmpeg.js"
+import { assertNoBlockAdditionMappings } from "../tools/blockAdditionGuards.js"
 import { filterIsVideoFile } from "../tools/filterIsVideoFile.js"
 import { withFileProgress } from "../tools/progressEmitter.js"
 
@@ -55,7 +56,15 @@ export const mergeOrderedChapters = ({
       // )
       // ------------- OLD END
       // ------------- NEW START
-      getChapters(fileInfo.fullPath)
+      // splitSegmentFfmpeg cuts through ffmpeg, which drops Dolby Vision
+      // and other Matroska block additions.
+      assertNoBlockAdditionMappings({
+        commandName: "mergeOrderedChapters",
+        filePath: fileInfo.fullPath,
+      })
+        .pipe(
+          concatMap((filePath) => getChapters(filePath)),
+        )
         // ------------- NEW END
         .pipe(
           // ------------- OLD START

@@ -5,14 +5,16 @@ import {
   logWarning,
 } from "@mux-magic/tools"
 import { concatMap, EMPTY, map, toArray } from "rxjs"
-import {
-  reorderTracksFfmpeg,
-  reorderTracksFfmpegDefaultProps,
-} from "../cli-spawn-operations/reorderTracksFfmpeg.js"
+import { reorderTracksFfmpeg } from "../cli-spawn-operations/reorderTracksFfmpeg.js"
+import { reorderTracksMkvMerge } from "../cli-spawn-operations/reorderTracksMkvMerge.js"
 import { setOnlyFirstTracksAsDefault } from "../cli-spawn-operations/setOnlyFirstTracksAsDefault.js"
+import { assertBlockAdditionMappingsKept } from "../tools/blockAdditionGuards.js"
 import { filterIsVideoFile } from "../tools/filterIsVideoFile.js"
+import { getIsMatroskaFile } from "../tools/getIsMatroskaFile.js"
 import { getMkvInfo } from "../tools/getMkvInfo.js"
+import { REORDERED_TRACKS_FOLDER_NAME } from "../tools/outputFolderNames.js"
 import { withFileProgress } from "../tools/progressEmitter.js"
+import { selectReorderedTracks } from "../tools/reorderTracksArgs.js"
 
 type ReorderTracksRequiredProps = {
   audioTrackIndexes: number[]
@@ -31,8 +33,7 @@ export type ReorderTracksProps =
   ReorderTracksRequiredProps & ReorderTracksOptionalProps
 
 export const reorderTracksDefaultProps = {
-  outputFolderName:
-    reorderTracksFfmpegDefaultProps.outputFolderName,
+  outputFolderName: REORDERED_TRACKS_FOLDER_NAME,
   isSkipOnTrackMisalignment: false,
 } satisfies ReorderTracksOptionalProps
 
@@ -68,7 +69,7 @@ export const reorderTracks = ({
     sourcePath,
   }).pipe(
     filterIsVideoFile(),
-    // Per-file: reorder via ffmpeg, then re-anchor the default tracks
+    // Per-file: reorder the tracks, then re-anchor the default tracks
     // on the reordered output. Emit a { sourceFilePath, outputFilePath }
     // record once both inner steps complete so job.results lists every
     // file that was actually reordered (instead of an array of nulls
@@ -142,30 +143,55 @@ export const reorderTracks = ({
             )
           }
 
-          return (
-            reorderTracksFfmpeg({
-              audioTrackIndexes,
-              filePath: fileInfo.fullPath,
-              outputFolderName,
-              subtitlesTrackIndexes,
-              videoTrackIndexes,
-            })
-              // To do this with `mkvmerge`, tracks need to be numbered sequentially
-              // from video to audio to subtitles. It's more complicated and not as
-              // easy to replicate. Only use this if something is botched with `ffmpeg`.
-              .pipe(
-                concatMap((outputFilePath) =>
-                  setOnlyFirstTracksAsDefault({
-                    filePath: outputFilePath,
-                  }).pipe(
-                    toArray(),
-                    map(() => ({
+          // Matroska goes through mkvmerge, which keeps Dolby Vision
+          // and other block additions that an ffmpeg remux drops, and
+          // the output is then checked for every one the source had.
+          // Other containers, which mkvmerge cannot write, stay on
+          // ffmpeg.
+          const reorderedFilePathObservable =
+            getIsMatroskaFile(fileInfo.fullPath)
+              ? reorderTracksMkvMerge({
+                  audioTrackIndexes,
+                  filePath: fileInfo.fullPath,
+                  outputFolderName,
+                  subtitlesTrackIndexes,
+                  tracks,
+                  videoTrackIndexes,
+                }).pipe(
+                  concatMap((outputFilePath) =>
+                    assertBlockAdditionMappingsKept({
+                      commandName: "reorderTracks",
+                      keptTrackIds: selectReorderedTracks({
+                        audioTrackIndexes,
+                        subtitlesTrackIndexes,
+                        tracks,
+                        videoTrackIndexes,
+                      }).map(({ id }) => id),
                       outputFilePath,
                       sourceFilePath: fileInfo.fullPath,
-                    })),
+                    }),
                   ),
-                ),
-              )
+                )
+              : reorderTracksFfmpeg({
+                  audioTrackIndexes,
+                  filePath: fileInfo.fullPath,
+                  outputFolderName,
+                  subtitlesTrackIndexes,
+                  videoTrackIndexes,
+                })
+
+          return reorderedFilePathObservable.pipe(
+            concatMap((outputFilePath) =>
+              setOnlyFirstTracksAsDefault({
+                filePath: outputFilePath,
+              }).pipe(
+                toArray(),
+                map(() => ({
+                  outputFilePath,
+                  sourceFilePath: fileInfo.fullPath,
+                })),
+              ),
+            ),
           )
         }),
       ),

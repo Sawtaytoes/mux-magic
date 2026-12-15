@@ -8,20 +8,27 @@ import {
   test,
   vi,
 } from "vitest"
-import type { MkvInfo } from "../tools/getMkvInfo.js"
+import type { MkvInfo, Track } from "../tools/getMkvInfo.js"
 import { reorderTracks } from "./reorderTracks.js"
 
 vi.mock("../tools/getMkvInfo.js", () => ({
   getMkvInfo: vi.fn(),
 }))
 
-// reorderTracksFfmpeg and setOnlyFirstTracksAsDefault are auto-mocked
+// The spawn operations (reorderTracksFfmpeg, reorderTracksMkvMerge,
+// getBlockAdditionMappings, setOnlyFirstTracksAsDefault) are auto-mocked
 // globally in vitest.setup.ts. Import the already-mocked symbols directly.
 const { getMkvInfo } = await import(
   "../tools/getMkvInfo.js"
 )
 const { reorderTracksFfmpeg } = await import(
   "../cli-spawn-operations/reorderTracksFfmpeg.js"
+)
+const { reorderTracksMkvMerge } = await import(
+  "../cli-spawn-operations/reorderTracksMkvMerge.js"
+)
+const { getBlockAdditionMappings } = await import(
+  "../cli-spawn-operations/getBlockAdditionMappings.js"
 )
 const { setOnlyFirstTracksAsDefault } = await import(
   "../cli-spawn-operations/setOnlyFirstTracksAsDefault.js"
@@ -121,8 +128,11 @@ describe(reorderTracks.name, () => {
       vi.mocked(getMkvInfo).mockReturnValue(
         of(makeMkvInfoWithAudioTracks(2)),
       )
-      vi.mocked(reorderTracksFfmpeg).mockReturnValue(
+      vi.mocked(reorderTracksMkvMerge).mockReturnValue(
         of("/work/REORDERED-TRACKS/episode-01.mkv"),
+      )
+      vi.mocked(getBlockAdditionMappings).mockReturnValue(
+        of([]),
       )
       vi.mocked(
         setOnlyFirstTracksAsDefault,
@@ -147,7 +157,7 @@ describe(reorderTracks.name, () => {
 
       expect(emissions).toEqual([])
       expect(
-        vi.mocked(reorderTracksFfmpeg),
+        vi.mocked(reorderTracksMkvMerge),
       ).not.toHaveBeenCalled()
 
       const warningText = warnSpy.mock.calls
@@ -173,6 +183,164 @@ describe(reorderTracks.name, () => {
       ).rejects.toThrow(
         "tracks should align if the command was added correctly",
       )
+    })
+  })
+
+  describe("Dolby Vision and other block additions", () => {
+    const dolbyVisionMappings = [
+      {
+        idType: 1685480259,
+        name: "dvcC",
+        trackId: 0,
+        trackType: "video",
+      },
+      {
+        idType: 1752589125,
+        name: "hvcE",
+        trackId: 0,
+        trackType: "video",
+      },
+    ]
+
+    const audioMkvInfo = makeMkvInfoWithAudioTracks(2)
+
+    // One video track (ID 0) and two audio tracks (IDs 1 and 2).
+    const videoTrack: Track = {
+      ...audioMkvInfo.tracks[0],
+      codec: "HEVC/H.265/MPEG-H",
+      id: 0,
+      type: "video",
+    }
+
+    const dolbyVisionMkvInfo: MkvInfo = {
+      ...audioMkvInfo,
+      tracks: [videoTrack].concat(
+        audioMkvInfo.tracks.map((track) => ({
+          ...track,
+          id: track.id + 1,
+        })),
+      ),
+    }
+
+    beforeEach(() => {
+      vi.clearAllMocks()
+      vi.mocked(getMkvInfo).mockReturnValue(
+        of(dolbyVisionMkvInfo),
+      )
+      vi.mocked(
+        setOnlyFirstTracksAsDefault,
+      ).mockReturnValue(EMPTY)
+    })
+
+    test("reorders a Matroska file with mkvmerge, not ffmpeg, and checks the output kept dvcC and hvcE", async () => {
+      vol.reset()
+      vol.fromJSON({ "/work/feature.mkv": "stream" })
+      vi.mocked(reorderTracksMkvMerge).mockReturnValue(
+        of("/work/REORDERED-TRACKS/feature.mkv"),
+      )
+      vi.mocked(getBlockAdditionMappings).mockReturnValue(
+        of(dolbyVisionMappings),
+      )
+
+      const emissions = await firstValueFrom(
+        reorderTracks({
+          audioTrackIndexes: [1, 0],
+          isRecursive: false,
+          sourcePath: "/work",
+          subtitlesTrackIndexes: [],
+          videoTrackIndexes: [],
+        }).pipe(toArray()),
+      )
+
+      expect(emissions).toEqual([
+        {
+          outputFilePath:
+            "/work/REORDERED-TRACKS/feature.mkv",
+          sourceFilePath: "/work/feature.mkv",
+        },
+      ])
+      expect(
+        vi.mocked(reorderTracksMkvMerge),
+      ).toHaveBeenCalledWith({
+        audioTrackIndexes: [1, 0],
+        filePath: "/work/feature.mkv",
+        outputFolderName: "REORDERED-TRACKS",
+        subtitlesTrackIndexes: [],
+        tracks: dolbyVisionMkvInfo.tracks,
+        videoTrackIndexes: [],
+      })
+      expect(
+        vi.mocked(reorderTracksFfmpeg),
+      ).not.toHaveBeenCalled()
+      expect(
+        vi.mocked(getBlockAdditionMappings).mock.calls,
+      ).toEqual([
+        ["/work/feature.mkv"],
+        ["/work/REORDERED-TRACKS/feature.mkv"],
+      ])
+    })
+
+    test("fails the file when the reordered output lost hvcE", async () => {
+      vol.reset()
+      vol.fromJSON({ "/work/feature.mkv": "stream" })
+      vi.mocked(reorderTracksMkvMerge).mockReturnValue(
+        of("/work/REORDERED-TRACKS/feature.mkv"),
+      )
+      vi.mocked(
+        getBlockAdditionMappings,
+      ).mockImplementation((filePath) =>
+        of(
+          filePath === "/work/feature.mkv"
+            ? dolbyVisionMappings
+            : dolbyVisionMappings.slice(0, 1),
+        ),
+      )
+
+      await expect(
+        firstValueFrom(
+          reorderTracks({
+            audioTrackIndexes: [1, 0],
+            isRecursive: false,
+            sourcePath: "/work",
+            subtitlesTrackIndexes: [],
+            videoTrackIndexes: [],
+          }).pipe(toArray()),
+        ),
+      ).rejects.toThrow(
+        "lost Matroska block additions (hvcE)",
+      )
+      expect(
+        vi.mocked(setOnlyFirstTracksAsDefault),
+      ).not.toHaveBeenCalled()
+    })
+
+    test("keeps ffmpeg for an MP4, which mkvmerge cannot write back", async () => {
+      vol.reset()
+      vol.fromJSON({ "/work/feature.mp4": "stream" })
+      vi.mocked(reorderTracksFfmpeg).mockReturnValue(
+        of("/work/REORDERED-TRACKS/feature.mp4"),
+      )
+
+      const emissions = await firstValueFrom(
+        reorderTracks({
+          audioTrackIndexes: [1, 0],
+          isRecursive: false,
+          sourcePath: "/work",
+          subtitlesTrackIndexes: [],
+          videoTrackIndexes: [],
+        }).pipe(toArray()),
+      )
+
+      expect(emissions).toEqual([
+        {
+          outputFilePath:
+            "/work/REORDERED-TRACKS/feature.mp4",
+          sourceFilePath: "/work/feature.mp4",
+        },
+      ])
+      expect(
+        vi.mocked(reorderTracksMkvMerge),
+      ).not.toHaveBeenCalled()
     })
   })
 })

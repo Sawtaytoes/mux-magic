@@ -19,6 +19,7 @@ If you are an agent: skim this index at the start of any non-trivial task. Befor
 
 | Date decided | Decision | Area | Status |
 | --- | --- | --- | --- |
+| 2026-12-15 | [Matroska video keeps its block additions, or the command refuses the file](2026-12-15-matroska-video-keeps-its-block-additions-or-the-command-refuses.md) | core | Accepted |
 | 2026-12-14 | [A subtitle track's language survives extraction and merge](2026-12-14-a-subtitle-track-language-survives-extraction-and-merge.md) | core | Accepted |
 | 2026-12-14 | [A forced subtitle flag survives extraction and merge](2026-12-14-a-forced-subtitle-flag-survives-extraction-and-merge.md) | core | Accepted |
 | 2026-12-13 | [Default subtitle rules also protect song style words](2026-12-13-default-subtitle-themes-also-match-song-words.md) | core | Accepted |
