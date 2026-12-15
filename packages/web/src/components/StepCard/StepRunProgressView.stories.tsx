@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react"
 import { createStore, Provider } from "jotai"
 import { useState } from "react"
 import {
+  getLogEntriesAtom,
   type LogEntry,
-  logsByJobIdAtom,
-} from "../../state/logsByJobIdAtom"
+} from "../../state/logEntriesAtom"
 import type {
   NsfRenamePair,
   NsfSummaryRecord,
@@ -25,8 +25,8 @@ const withLogs =
     const [store] = useState(() => {
       const newStore = createStore()
       newStore.set(
-        logsByJobIdAtom,
-        new Map([[JOB_ID, renderLogLines(lines)]]),
+        getLogEntriesAtom(JOB_ID),
+        renderLogLines(lines),
       )
       return newStore
     })

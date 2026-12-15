@@ -17,7 +17,7 @@ When a job is `running`, the card shows a `ProgressBar` driven by `progressByJob
 - **Meta** → `ID:`, `Started:`, `Completed:` rows. Times use `Date#toLocaleString()`.
 - **Source path** → if `params.sourcePath` is a string, render it truncated under the meta block.
 - **Params disclosure** → only when `params` has at least one key. Pretty-printed JSON with a copy button.
-- **Logs disclosure** (`LogsDisclosure`) → renders a `<details>` block. Reads from `logsByJobIdAtom`. The `useLogStream(jobId).connect()` is called either when the disclosure opens OR immediately if `jobStatus === "running"` (so a running job streams new lines even with the disclosure closed). Pane auto-scrolls on every new line.
+- **Logs disclosure** (`LogsDisclosure`) → renders a `<details>` block. Reads from the job's `getLogEntriesAtom(jobId)`. The `useLogStream(jobId).connect()` is called either when the disclosure opens OR immediately if `jobStatus === "running"` (so a running job streams new lines even with the disclosure closed). Pane auto-scrolls on every new line.
 - **Steps disclosure** (sequence jobs only) → enumerates children that have `parentJobId === job.id`. Each child renders as a `StepRow` with its own status badge, optional progress bar, optional cancel button, and its own `LogsDisclosure`. Open/closed state persists per job-id in `stepsOpenByJobIdAtom`; default is open for `running`/`pending`, closed otherwise.
 - **Cached provider data** → when `job.providerCacheFallbacks` is not empty, a warning `ProviderCacheFallbackNotice` says which provider could not answer and which cached copy stood in. See the `UsedCachedProviderData` story.
 - **Results disclosure** → only when `job.results.length > 0`. Each result is JSON-stringified into its own `<pre>`.
@@ -39,7 +39,7 @@ When a job is `running`, the card shows a `ProgressBar` driven by `progressByJob
 |------|------|
 | `jobsAtom` | The full `Map<jobId, Job>`. JobCard reads it to find children with `parentJobId === job.id` |
 | `progressByJobIdAtom` | Per-job progress snapshots (ratio, bytesPerSecond, bytesRemaining, currentFiles) |
-| `logsByJobIdAtom` | Per-job log buffers (line-array). Mutated by `useLogStream` |
+| `getLogEntriesAtom(jobId)` | One atom per job holding its log lines. `useLogStream` appends to it once per animation frame |
 | `stepsOpenByJobIdAtom` | Persists steps disclosure open/closed across renders so the user's choice survives status changes |
 
 ## Server endpoints

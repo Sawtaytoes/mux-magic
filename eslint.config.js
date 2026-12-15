@@ -41,7 +41,7 @@ import { defineConfig } from "eslint/config"
 //   LoadYamlResult (loadYaml.ts)                     — return type of a YAML parsing utility
 //   FlatEntry (sequenceUtils.ts)                     — UI helper for flattening the step tree
 //   ConnectionStatus (jobsConnectionAtom.ts)         — frontend SSE connection state
-//   LogEntry (logsByJobIdAtom.ts)                    — Jotai atom element type
+//   LogEntry (logEntriesAtom.ts)                     — Jotai atom element type
 const WEB_API_SHAPE_RULES = [
   {
     selector:

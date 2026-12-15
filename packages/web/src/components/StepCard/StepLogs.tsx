@@ -6,12 +6,12 @@ import {
 import { useAtomValue } from "jotai"
 import { useState } from "react"
 
-import { logsByJobIdAtom } from "../../state/logsByJobIdAtom"
+import { getLogEntriesAtom } from "../../state/logEntriesAtom"
 
 const LOGS_KEY = "logs"
 
 // Per-step log block. Renders the lines `useLogStream` already
-// dropped into `logsByJobIdAtom` for this jobId; no extra SSE
+// dropped into this job's `getLogEntriesAtom`; no extra SSE
 // subscription needed. Defaults to collapsed so the card stays
 // scannable; the user expands it when they want to see what
 // happened, and can copy the whole buffer to the clipboard.
@@ -38,8 +38,7 @@ type Props = {
 }
 
 export const StepLogs = ({ jobId }: Props) => {
-  const logsByJobId = useAtomValue(logsByJobIdAtom)
-  const entries = logsByJobId.get(jobId) ?? []
+  const entries = useAtomValue(getLogEntriesAtom(jobId))
   const [copyLabel, setCopyLabel] = useState<
     "Copy logs" | "✓ Copied" | "✗ Failed"
   >("Copy logs")

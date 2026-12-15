@@ -7,7 +7,7 @@ import * as JobsPageStories from "./JobsPage.stories";
 
 # JobsPage
 
-The full Jobs page (mounted at `/jobs`; `/` is the `HomePage` tool picker). Mounts `useSseStream()` on render, which opens the persistent EventSource for `/jobs/events` and feeds `jobsAtom`, `progressByJobIdAtom`, `logsByJobIdAtom`, and `jobsConnectionAtom` from the wire.
+The full Jobs page (mounted at `/jobs`; `/` is the `HomePage` tool picker). Mounts `useSseStream()` on render, which opens the persistent EventSource for `/jobs/events` and feeds `jobsAtom`, `progressByJobIdAtom`, and `jobsConnectionAtom` from the wire. Log lines come from each job's own `useLogStream`, not from this stream.
 
 Renders a header ("← Tools" back link + page title + "Sequence Builder ↗" / "Errors ↗" links + `StatusBar`), the `JobStatusFilter` chip row, and a **responsive grid** of top-level jobs (those without a `parentJobId`). Newest jobs first — the `jobsAtom` `Map` preserves insertion order, so reversing gives newest-first.
 
