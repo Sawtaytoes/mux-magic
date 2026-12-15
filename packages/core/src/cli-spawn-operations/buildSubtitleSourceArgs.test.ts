@@ -160,6 +160,47 @@ describe("buildSubtitleSourceArgs", () => {
     ])
   })
 
+  test("restores the forced flag on the file that carries it", () => {
+    const dialoguePath = pathForTrackName(
+      "Full Subtitles [Starbez]",
+    )
+    const signsPath = pathForTrackName(
+      "Signs & Songs [Starbez]",
+    ).replace(/\.ass$/, ".forced.ass")
+
+    expect(
+      buildSubtitleSourceArgs({
+        offsetInMilliseconds: 1001,
+        subtitlesFilesPaths: [dialoguePath, signsPath],
+      }),
+    ).toEqual([
+      "--sync",
+      "-1:1001",
+      "--track-name",
+      "0:Full Subtitles [Starbez]",
+      dialoguePath,
+      "--sync",
+      "-1:1001",
+      "--track-name",
+      "0:Signs & Songs [Starbez]",
+      "--forced-display-flag",
+      "0:1",
+      signsPath,
+    ])
+  })
+
+  test("flags a sidecar file named the Plex way", () => {
+    expect(
+      buildSubtitleSourceArgs({
+        subtitlesFilesPaths: ["Movie.eng.forced.srt"],
+      }),
+    ).toEqual([
+      "--forced-display-flag",
+      "0:1",
+      "Movie.eng.forced.srt",
+    ])
+  })
+
   test("adds no sync for an offset that rounds to zero", () => {
     expect(
       buildSubtitleSourceArgs({

@@ -1,6 +1,7 @@
 import { dirname, join } from "node:path"
 import type { LanguageSelection } from "@mux-magic/api/src/api/languageSelection.js"
 import { concatMap, endWith } from "rxjs"
+import { getIsForcedSubtitleFile } from "../tools/forcedSubtitleFiles.js"
 import { SUBTITLED_FOLDER_NAME } from "../tools/outputFolderNames.js"
 import {
   decodeSubtitleTrackName,
@@ -19,6 +20,15 @@ const trackNameArgsOf = (
         "--track-name",
         `0:${decodeSubtitleTrackName(encodedSegment)}`,
       ]
+    : []
+
+// The merge rebuilds every subtitle track, and mkvmerge sets no forced
+// flag on its own, so a forced signs track came back unforced. The flag
+// is restored from the filename, and only ever set: an unforced file adds
+// nothing, which leaves mkvmerge's own default (not forced) in place.
+const forcedArgsOf = (subtitleFilePath: string) =>
+  getIsForcedSubtitleFile(subtitleFilePath)
+    ? ["--forced-display-flag", "0:1"]
     : []
 
 // mkvmerge applies `--sync` to the NEXT input file only, so the offset
@@ -58,6 +68,7 @@ export const buildSubtitleSourceArgs = ({
           findEncodedTrackName(subtitleFilePath),
         ),
       )
+      .concat(forcedArgsOf(subtitleFilePath))
       .concat(subtitleFilePath),
   )
 

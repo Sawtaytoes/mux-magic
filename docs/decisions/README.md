@@ -19,6 +19,7 @@ If you are an agent: skim this index at the start of any non-trivial task. Befor
 
 | Date decided | Decision | Area | Status |
 | --- | --- | --- | --- |
+| 2026-12-14 | [A forced subtitle flag survives extraction and merge](2026-12-14-a-forced-subtitle-flag-survives-extraction-and-merge.md) | core | Accepted |
 | 2026-12-13 | [Default subtitle rules also protect song style words](2026-12-13-default-subtitle-themes-also-match-song-words.md) | core | Accepted |
 | 2026-12-07 | [VRT captures at the default four pages](2026-12-07-vrt-captures-at-the-default-four-pages.md) | infra | Accepted |
 | 2026-11-23 | [MakeMKV is pinned to 1.18.4, a crash fails the job, and MakeMKV never phones home](2026-11-23-makemkv-is-pinned-to-1-18-4-and-never-phones-home.md) | infra | Accepted |

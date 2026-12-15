@@ -165,6 +165,8 @@ export const extractSubtitles = ({
               ({ codecId, track }) => ({
                 codec_id:
                   codecId as ExtractSubtitleTrack["codec_id"],
+                isForced:
+                  track.properties.isForcedTrack === true,
                 languageCode: track.properties.language,
                 trackId: track.properties.number - 1,
                 trackName: track.properties.track_name,

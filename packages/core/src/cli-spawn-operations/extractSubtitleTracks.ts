@@ -4,6 +4,7 @@ import {
   replaceFileExtension,
 } from "@mux-magic/tools"
 import { map } from "rxjs"
+import { forcedSubtitleSegment } from "../tools/forcedSubtitleFiles.js"
 import type { Iso6392LanguageCode } from "../tools/iso6392LanguageCodes.js"
 import { EXTRACTED_SUBTITLES_FOLDER_NAME } from "../tools/outputFolderNames.js"
 import {
@@ -18,6 +19,7 @@ import { runMkvExtract } from "./runMkvExtract.js"
 
 export type ExtractSubtitleTrack = {
   codec_id: SubtitleCodecId
+  isForced?: boolean
   languageCode: Iso6392LanguageCode | "und"
   trackId: number
   trackName?: string
@@ -51,7 +53,11 @@ const buildTrackNameSegment = (
       )
     : ""
 
-const buildOutputFilePath = ({
+const buildForcedSegment = (
+  isForced: boolean | undefined,
+) => (isForced ? ".".concat(forcedSubtitleSegment) : "")
+
+export const buildOutputFilePath = ({
   filePath,
   outputFolderName,
   track,
@@ -70,6 +76,7 @@ const buildOutputFilePath = ({
       ".",
       track.languageCode,
       buildTrackNameSegment(track.trackName),
+      buildForcedSegment(track.isForced),
       ".",
       subtitleExtensionByCodec[track.codec_id],
     ),
