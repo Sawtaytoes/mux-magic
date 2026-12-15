@@ -59,12 +59,6 @@ export const mkvExtractPath = resolveAppPath(
 )
 
 // mkvtoolnix-64-bit-91.0
-export const mkvInfoPath = resolveAppPath(
-  "apps.downloaded/mkvtoolnix/mkvinfo.exe",
-  "mkvinfo",
-)
-
-// mkvtoolnix-64-bit-91.0
 export const mkvMergePath = resolveAppPath(
   "apps.downloaded/mkvtoolnix/mkvmerge.exe",
   "mkvmerge",
