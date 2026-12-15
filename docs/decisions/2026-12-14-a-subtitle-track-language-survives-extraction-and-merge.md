@@ -20,7 +20,7 @@ fallback: after the merge, `defineLanguageForUndefinedTracks` labels each `und` 
 `extractSubtitles` has always written the source track's ISO 639-2 code into the filename.
 The merge never read it. mkvmerge reads a standalone subtitle file as `und`, and `addSubtitles`
 then labeled every `und` subtitle track with the fixed fallback `{ code: "eng" }`, which has
-been there since 2023. A Japanese, German, or Chinese subtitle track that went through
+been there since 2023-10-12. A Japanese, German, or Chinese subtitle track that went through
 extract → edit → merge came back labeled English. The owner said this should already work.
 
 ## What we rejected — DO NOT revert to this
@@ -42,12 +42,17 @@ error, so it stays in the library until someone notices.
 
 ## Evidence
 
-- `git log -S subtitlesLanguage` shows `addSubtitles` (then `mergeTracks`) passing a fixed
-  `eng` since `aa9841e9` (2023-10-21), with no commit that read the filename's language.
+- The fixed `eng` dates from `193110df` (2023-10-12), which added `subtitleLanguage: "eng"` in
+  `src/addSubtitles.ts`. `e6078fa0` renamed that file to `src/mergeTracks.ts`, and `aa9841e9`
+  (2023-10-21) changed the spelling to `subtitlesLanguage`. No commit read the language from the
+  filename.
 - 2026-12-14, real round trip from source with mkvmerge v92: a file with subtitle tracks
   `eng` "Full Subtitles [X]", `jpn` forced "Signs & Songs [X]", and an unnamed `und` track.
   - Extracted: `track1.eng.name-….srt`, `track2.jpn.name-….forced.srt`, `track3.und.srt`.
   - Merged: `eng`, `jpn` forced, `eng`. Names and the forced flag also survived. Before this
     change, the `jpn` track came back `eng`, as the #359 review also found.
-- Limitation: only the ISO 639-2 code survives. A BCP 47 variant such as `zh-Hant-HK` comes
-  back as the base language, because extraction records only the three-letter code.
+- Limitation: only the ISO 639-2 code survives, because extraction records only the
+  three-letter code that mkvmerge reports.
+  - A BCP 47 variant such as `zh-Hant-HK` comes back as its base language, `chi`.
+  - A tag with no ISO 639-2 equivalent, such as `sh`, is reported as `und`. It is extracted as
+    `und` and comes back `eng`, as it did before this change.

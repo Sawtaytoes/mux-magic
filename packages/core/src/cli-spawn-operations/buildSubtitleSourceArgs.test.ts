@@ -228,6 +228,31 @@ describe("buildSubtitleSourceArgs", () => {
     ])
   })
 
+  test("orders every per-file option before a named, forced file", () => {
+    const signsPath =
+      "/work/EXTRACTED-SUBTITLES/Episode 01/track3.jpn.".concat(
+        encodeSubtitleTrackName("Signs & Songs [Starbez]"),
+        ".forced.ass",
+      )
+
+    expect(
+      buildSubtitleSourceArgs({
+        offsetInMilliseconds: 1001,
+        subtitlesFilesPaths: [signsPath],
+      }),
+    ).toEqual([
+      "--sync",
+      "-1:1001",
+      "--language",
+      "0:jpn",
+      "--track-name",
+      "0:Signs & Songs [Starbez]",
+      "--forced-display-flag",
+      "0:1",
+      signsPath,
+    ])
+  })
+
   test("leaves an undefined language to the fallback", () => {
     expect(
       buildSubtitleSourceArgs({
