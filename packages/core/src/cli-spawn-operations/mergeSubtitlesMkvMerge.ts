@@ -1,6 +1,7 @@
 import { dirname, join } from "node:path"
 import type { LanguageSelection } from "@mux-magic/api/src/api/languageSelection.js"
 import { concatMap, endWith } from "rxjs"
+import { getExtractedSubtitleLanguage } from "../tools/extractedSubtitleLanguage.js"
 import { getIsForcedSubtitleFile } from "../tools/forcedSubtitleFiles.js"
 import { SUBTITLED_FOLDER_NAME } from "../tools/outputFolderNames.js"
 import {
@@ -21,6 +22,20 @@ const trackNameArgsOf = (
         `0:${decodeSubtitleTrackName(encodedSegment)}`,
       ]
     : []
+
+// mkvmerge reads a standalone subtitle file as `und`, and the language fix
+// after the merge then labels every such track with one fallback language.
+// An extracted file names its source track's language, so that language is
+// set on the track before the fallback can run.
+const languageArgsOf = (subtitleFilePath: string) => {
+  const languageCode = getExtractedSubtitleLanguage(
+    subtitleFilePath,
+  )
+
+  return languageCode
+    ? ["--language", `0:${languageCode}`]
+    : []
+}
 
 // The merge rebuilds every subtitle track, and mkvmerge sets no forced
 // flag on its own, so a forced signs track came back unforced. The flag
@@ -63,6 +78,7 @@ export const buildSubtitleSourceArgs = ({
 }) =>
   subtitlesFilesPaths.flatMap((subtitleFilePath) =>
     syncArgsOf(offsetInMilliseconds)
+      .concat(languageArgsOf(subtitleFilePath))
       .concat(
         trackNameArgsOf(
           findEncodedTrackName(subtitleFilePath),

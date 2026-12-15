@@ -201,6 +201,70 @@ describe("buildSubtitleSourceArgs", () => {
     ])
   })
 
+  test("restores each extracted file's own language", () => {
+    const englishPath =
+      "/work/EXTRACTED-SUBTITLES/Episode 01/track2.eng.ass"
+    const japanesePath =
+      "/work/EXTRACTED-SUBTITLES/Episode 01/track3.jpn.forced.ass"
+
+    expect(
+      buildSubtitleSourceArgs({
+        offsetInMilliseconds: 1001,
+        subtitlesFilesPaths: [englishPath, japanesePath],
+      }),
+    ).toEqual([
+      "--sync",
+      "-1:1001",
+      "--language",
+      "0:eng",
+      englishPath,
+      "--sync",
+      "-1:1001",
+      "--language",
+      "0:jpn",
+      "--forced-display-flag",
+      "0:1",
+      japanesePath,
+    ])
+  })
+
+  test("orders every per-file option before a named, forced file", () => {
+    const signsPath =
+      "/work/EXTRACTED-SUBTITLES/Episode 01/track3.jpn.".concat(
+        encodeSubtitleTrackName("Signs & Songs [Starbez]"),
+        ".forced.ass",
+      )
+
+    expect(
+      buildSubtitleSourceArgs({
+        offsetInMilliseconds: 1001,
+        subtitlesFilesPaths: [signsPath],
+      }),
+    ).toEqual([
+      "--sync",
+      "-1:1001",
+      "--language",
+      "0:jpn",
+      "--track-name",
+      "0:Signs & Songs [Starbez]",
+      "--forced-display-flag",
+      "0:1",
+      signsPath,
+    ])
+  })
+
+  test("leaves an undefined language to the fallback", () => {
+    expect(
+      buildSubtitleSourceArgs({
+        subtitlesFilesPaths: [
+          "/work/EXTRACTED-SUBTITLES/Episode 01/track3.und.ass",
+        ],
+      }),
+    ).toEqual([
+      "/work/EXTRACTED-SUBTITLES/Episode 01/track3.und.ass",
+    ])
+  })
+
   test("adds no sync for an offset that rounds to zero", () => {
     expect(
       buildSubtitleSourceArgs({
