@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react"
 import { createStore, Provider } from "jotai"
 import { useState } from "react"
 import {
+  getLogEntriesAtom,
   type LogEntry,
-  logsByJobIdAtom,
-} from "../../state/logsByJobIdAtom"
+} from "../../state/logEntriesAtom"
 import { StepLogs } from "./StepLogs"
 
 const JOB_ID = "step-job-1"
@@ -19,10 +19,7 @@ const withLogs =
           line,
         }),
       )
-      newStore.set(
-        logsByJobIdAtom,
-        new Map([[JOB_ID, entries]]),
-      )
+      newStore.set(getLogEntriesAtom(JOB_ID), entries)
       return newStore
     })
     return (

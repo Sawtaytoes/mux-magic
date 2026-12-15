@@ -7,9 +7,12 @@ import { useCallback, useEffect, useRef } from "react"
 import { apiBase } from "../apiBase"
 import { promptModalAtom } from "../components/PromptModal/promptModalAtom"
 import { mergeProgress } from "../jobs/mergeProgress"
-import type { LogEntry } from "../state/logsByJobIdAtom"
-import { logsByJobIdAtom } from "../state/logsByJobIdAtom"
+import {
+  getLogEntriesAtom,
+  type LogEntry,
+} from "../state/logEntriesAtom"
 import { progressByJobIdAtom } from "../state/progressByJobIdAtom"
+import { createFrameBatcher } from "./createFrameBatcher"
 
 // Terminal payload the SSE stream delivers when a job finishes. Matches
 // the server's wire shape directly so adding/removing fields server-side
@@ -17,17 +20,43 @@ import { progressByJobIdAtom } from "../state/progressByJobIdAtom"
 // eslint-disable-next-line no-restricted-syntax -- type alias for an already-imported server type; semantic rename for web consumers
 export type LogStreamDonePayload = JobLogDoneEvent
 
+type PendingLine = { eventId: string; line: string }
+
+// Appends one frame's lines to a job's list. A line without an SSE id is
+// keyed by its position, as it was when lines were appended one at a time.
+const appendPendingLines = ({
+  entries,
+  pendingLines,
+}: {
+  entries: LogEntry[]
+  pendingLines: PendingLine[]
+}) =>
+  entries.concat(
+    pendingLines.map(({ eventId, line }, index) => ({
+      key: eventId || String(entries.length + index),
+      line,
+    })),
+  )
+
 // Opens /jobs/:id/logs on demand and pipes lines + progress into shared atoms.
 // Deduplicates log lines using the SSE lastEventId so server replay-from-0
 // on reconnect doesn't re-append already-seen lines.
+//
+// Lines are written once per animation frame, not once per line: a busy
+// job sends many lines between two frames, and every write renders that
+// job's log views again. A finished job, a reconnect, and an unmount each
+// write the waiting lines first, so nothing is lost or reordered.
 export const useLogStream = (
   jobId: string,
   onDone?: (payload: LogStreamDonePayload) => void,
 ) => {
-  const setLogs = useSetAtom(logsByJobIdAtom)
+  const setLogEntries = useSetAtom(getLogEntriesAtom(jobId))
   const setProgress = useSetAtom(progressByJobIdAtom)
   const setPromptData = useSetAtom(promptModalAtom)
   const esRef = useRef<EventSource | null>(null)
+  const lineBatcherRef = useRef<ReturnType<
+    typeof createFrameBatcher<PendingLine>
+  > | null>(null)
   const lastLogIndexRef = useRef<number | undefined>(
     undefined,
   )
@@ -42,6 +71,16 @@ export const useLogStream = (
       `${apiBase}/jobs/${jobId}/logs`,
     )
     esRef.current = es
+
+    lineBatcherRef.current?.flush()
+    const lineBatcher = createFrameBatcher<PendingLine>({
+      onFlush: (pendingLines) => {
+        setLogEntries((entries) =>
+          appendPendingLines({ entries, pendingLines }),
+        )
+      },
+    })
+    lineBatcherRef.current = lineBatcher
 
     es.onmessage = (event: MessageEvent) => {
       let data: JobLogsEvent
@@ -69,15 +108,7 @@ export const useLogStream = (
             lastLogIndexRef.current = idNum
           }
         }
-        const { line } = data
-        setLogs((prev) => {
-          const next = new Map(prev)
-          const entries = next.get(jobId) ?? []
-          const key = rawId || String(entries.length)
-          const entry: LogEntry = { key, line }
-          next.set(jobId, [...entries, entry])
-          return next
-        })
+        lineBatcher.add({ eventId: rawId, line: data.line })
       } else if ("type" in data && data.type === "prompt") {
         // Interactive prompt emitted by the command (e.g. "pick a category
         // for this special-feature file"). The pipeline is suspended on
@@ -120,6 +151,7 @@ export const useLogStream = (
           return next
         })
       } else if ("isDone" in data && data.isDone) {
+        lineBatcher.flush()
         es.close()
         esRef.current = null
         // If the job ended while a prompt was open (e.g. user cancelled
@@ -143,11 +175,12 @@ export const useLogStream = (
         esRef.current = null
       }
     }
-  }, [jobId, setLogs, setProgress, setPromptData])
+  }, [jobId, setLogEntries, setProgress, setPromptData])
 
   useEffect(
     () => () => {
       unmountedRef.current = true
+      lineBatcherRef.current?.flush()
       esRef.current?.close()
       esRef.current = null
     },
