@@ -56,8 +56,8 @@ export const mergeOrderedChapters = ({
       // )
       // ------------- OLD END
       // ------------- NEW START
-      // splitSegmentFfmpeg cuts through ffmpeg, which drops Dolby Vision
-      // and other Matroska block additions.
+      // splitSegmentFfmpeg cuts through ffmpeg, which drops the Dolby Vision
+      // `hvcE` block addition and any other it does not know.
       assertNoBlockAdditionMappings({
         commandName: "mergeOrderedChapters",
         filePath: fileInfo.fullPath,
