@@ -1,18 +1,20 @@
-import { dirname } from "node:path"
+import { basename, dirname, extname, join } from "node:path"
 import {
   addFolderNameBeforeFilename,
   logWarning,
 } from "@mux-magic/tools"
 import {
+  catchError,
   concatMap,
+  defer,
   finalize,
   from,
   map,
+  throwError,
   throwIfEmpty,
   toArray,
 } from "rxjs"
 import type { Track } from "../tools/getMkvInfo.js"
-import { getOutputPath } from "../tools/getOutputPath.js"
 import {
   makeDirectory,
   unlink,
@@ -37,11 +39,27 @@ export const getPcmTrackFilePath = ({
   outputFolderName: string
   trackId: number
 }) =>
-  getOutputPath({
-    fileExtension: `.pcm-track-${trackId}.mka`,
-    filePath,
-    folderName: outputFolderName,
-  })
+  join(
+    dirname(filePath),
+    outputFolderName,
+    `${basename(filePath, extname(filePath))}.pcm-track-${trackId}.mka`,
+  )
+
+const removePcmTrackFiles = (pcmFilePaths: string[]) =>
+  Promise.all(
+    pcmFilePaths.map((pcmFilePath) =>
+      Promise.resolve()
+        .then(() => unlink(pcmFilePath))
+        .catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== "ENOENT") {
+            logWarning(
+              "REPLACE FLAC WITH PCM",
+              `Could not remove ${pcmFilePath}: ${error.message}`,
+            )
+          }
+        }),
+    ),
+  )
 
 // Replaces each FLAC track of a Matroska file with PCM at the same bit
 // depth. ffmpeg converts only the audio; mkvmerge muxes the result, so
@@ -66,6 +84,9 @@ export const replaceFlacWithPcmAudioMkvMerge = ({
     }),
     trackId,
   }))
+  const pcmFilePaths = pcmTracks.map(
+    ({ pcmFilePath }) => pcmFilePath,
+  )
 
   const outputFilePath = addFolderNameBeforeFilename({
     filePath,
@@ -99,22 +120,33 @@ export const replaceFlacWithPcmAudioMkvMerge = ({
           tracks,
         }),
         outputFilePath,
-      }),
+      }).pipe(
+        // runMkvMerge logs a failure and completes without a value. The
+        // command must not then report the file as converted.
+        throwIfEmpty(
+          () =>
+            new Error(
+              `mkvmerge could not mux the PCM audio into "${outputFilePath}"; see the mkvmerge log above.`,
+            ),
+        ),
+      ),
     ),
-    map(() => outputFilePath),
+    // The PCM files are removed before the output path is emitted, so
+    // they are gone when the caller sees the result.
+    concatMap(() =>
+      defer(() => removePcmTrackFiles(pcmFilePaths)).pipe(
+        map(() => outputFilePath),
+      ),
+    ),
+    catchError((error: unknown) =>
+      defer(() => removePcmTrackFiles(pcmFilePaths)).pipe(
+        concatMap(() => throwError(() => error)),
+      ),
+    ),
+    // A canceled job unsubscribes before either path above runs. Remove
+    // the files then too, without waiting.
     finalize(() => {
-      pcmTracks.forEach(({ pcmFilePath }) => {
-        Promise.resolve()
-          .then(() => unlink(pcmFilePath))
-          .catch((error: NodeJS.ErrnoException) => {
-            if (error.code !== "ENOENT") {
-              logWarning(
-                "REPLACE FLAC WITH PCM",
-                `Could not remove ${pcmFilePath}: ${error.message}`,
-              )
-            }
-          })
-      })
+      removePcmTrackFiles(pcmFilePaths).catch(() => {})
     }),
   )
 }

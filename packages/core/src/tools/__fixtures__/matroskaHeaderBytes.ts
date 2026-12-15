@@ -112,10 +112,10 @@ export const dolbyVisionTracks = () =>
     trackEntry({ trackNumber: 2, trackType: 2 }),
   )
 
-const ebmlHeader = () =>
+export const ebmlHeader = () =>
   element(matroskaIds.ebmlHeader, Buffer.from("webm-test"))
 
-const seekHead = (
+export const seekHead = (
   entries: Array<{ id: number; relativePosition: number }>,
 ) =>
   element(
@@ -132,7 +132,7 @@ const seekHead = (
     ),
   )
 
-const cluster = () =>
+export const cluster = () =>
   element(matroskaIds.cluster, Buffer.alloc(32))
 
 // Tracks right after the SeekHead, before the first cluster: how

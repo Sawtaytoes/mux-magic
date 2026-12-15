@@ -138,31 +138,39 @@ type ChildElement = {
   id: number
 }
 
-// Splits an element's data into its child elements. Stops at the first
-// child that does not fit, which only a damaged file has.
-export const readChildElements = (
+// Yields each child element in an element's data. Stops at the first
+// child that does not fit, which only a damaged file has. This walks
+// byte offsets, not an array, and a recursive walk would overflow the
+// stack on a SeekHead with thousands of entries.
+function* generateChildElements(
   buffer: Buffer,
-  offset = 0,
-): ChildElement[] => {
-  const header = readElementHeader({ buffer, offset })
+): Generator<ChildElement> {
+  let offset = 0
 
-  if (
-    header === null ||
-    header.dataSize === null ||
-    header.dataStart + header.dataSize > buffer.length
-  ) {
-    return []
-  }
+  while (offset < buffer.length) {
+    const header = readElementHeader({ buffer, offset })
 
-  const dataEnd = header.dataStart + header.dataSize
+    if (
+      header === null ||
+      header.dataSize === null ||
+      header.dataStart + header.dataSize > buffer.length
+    ) {
+      return
+    }
 
-  return [
-    {
+    const dataEnd = header.dataStart + header.dataSize
+
+    yield {
       data: buffer.subarray(header.dataStart, dataEnd),
       id: header.id,
-    },
-  ].concat(readChildElements(buffer, dataEnd))
+    }
+
+    offset = dataEnd
+  }
 }
+
+export const readChildElements = (buffer: Buffer) =>
+  Array.from(generateChildElements(buffer))
 
 const readUnsignedInteger = (data: Buffer) =>
   Array.from(data).reduce(
@@ -285,10 +293,20 @@ const readElementData = async ({
     )
   }
 
-  return readBytes({
+  const data = await readBytes({
     length: header.dataSize,
     position: position + header.dataStart,
   })
+
+  // A short read means the file ends inside this element. Parsing the
+  // part that was read would report too few block additions.
+  if (data.length < header.dataSize) {
+    throw new Error(
+      `Matroska element 0x${header.id.toString(16)} is cut short: the file ends ${header.dataSize - data.length} bytes early.`,
+    )
+  }
+
+  return data
 }
 
 // SeekHead positions are relative to the start of the Segment's data.
@@ -370,82 +388,6 @@ const scanTopLevelElements = async ({
   })
 }
 
-// Collects every Tracks position the SeekHeads name, following a
-// SeekHead that points to another SeekHead (mkvpropedit writes one at
-// the end of the file when the first is full).
-const collectSeekTargets = async ({
-  readBytes,
-  remainingSeekHeadPositions,
-  segmentDataStart,
-  visitedSeekHeadPositions,
-}: {
-  readBytes: ReadBytes
-  remainingSeekHeadPositions: number[]
-  segmentDataStart: number
-  visitedSeekHeadPositions: number[]
-}): Promise<number[]> => {
-  const [seekHeadPosition, ...otherPositions] =
-    remainingSeekHeadPositions
-
-  if (
-    seekHeadPosition === undefined ||
-    visitedSeekHeadPositions.length >= 8
-  ) {
-    return []
-  }
-
-  if (visitedSeekHeadPositions.includes(seekHeadPosition)) {
-    return collectSeekTargets({
-      readBytes,
-      remainingSeekHeadPositions: otherPositions,
-      segmentDataStart,
-      visitedSeekHeadPositions,
-    })
-  }
-
-  const header = await readHeaderAt({
-    position: seekHeadPosition,
-    readBytes,
-  })
-
-  const targets =
-    header?.id === seekHeadId
-      ? readSeekTargets(
-          await readElementData({
-            header,
-            position: seekHeadPosition,
-            readBytes,
-          }),
-        )
-      : []
-
-  const tracksPositions = targets
-    .filter(({ id }) => id === tracksId)
-    .map(
-      ({ relativePosition }) =>
-        segmentDataStart + relativePosition,
-    )
-
-  const nestedSeekHeadPositions = targets
-    .filter(({ id }) => id === seekHeadId)
-    .map(
-      ({ relativePosition }) =>
-        segmentDataStart + relativePosition,
-    )
-
-  return tracksPositions.concat(
-    await collectSeekTargets({
-      readBytes,
-      remainingSeekHeadPositions: otherPositions.concat(
-        nestedSeekHeadPositions,
-      ),
-      segmentDataStart,
-      visitedSeekHeadPositions:
-        visitedSeekHeadPositions.concat(seekHeadPosition),
-    }),
-  )
-}
-
 const readTracksAt = async ({
   position,
   readBytes,
@@ -478,6 +420,81 @@ const findFirstTracksData = async ({
     findFirstTracksData({
       positions: otherPositions,
       readBytes,
+    })
+  )
+}
+
+// Reads the Tracks element the SeekHeads name. A SeekHead can point to
+// another SeekHead (mkvmerge writes a second one at the end of the file
+// for many cluster entries, and mkvpropedit writes one when the first is
+// full), so those are followed, in order, until a Tracks element reads.
+const findTracksThroughSeekHeads = async ({
+  readBytes,
+  remainingSeekHeadPositions,
+  segmentDataStart,
+  visitedSeekHeadPositions,
+}: {
+  readBytes: ReadBytes
+  remainingSeekHeadPositions: number[]
+  segmentDataStart: number
+  visitedSeekHeadPositions: number[]
+}): Promise<Buffer | null> => {
+  const [seekHeadPosition, ...otherPositions] =
+    remainingSeekHeadPositions
+
+  if (
+    seekHeadPosition === undefined ||
+    visitedSeekHeadPositions.length >= 8
+  ) {
+    return null
+  }
+
+  if (visitedSeekHeadPositions.includes(seekHeadPosition)) {
+    return findTracksThroughSeekHeads({
+      readBytes,
+      remainingSeekHeadPositions: otherPositions,
+      segmentDataStart,
+      visitedSeekHeadPositions,
+    })
+  }
+
+  const header = await readHeaderAt({
+    position: seekHeadPosition,
+    readBytes,
+  })
+
+  const targets =
+    header?.id === seekHeadId
+      ? readSeekTargets(
+          await readElementData({
+            header,
+            position: seekHeadPosition,
+            readBytes,
+          }),
+        )
+      : []
+
+  const getTargetPositions = (targetId: number) =>
+    targets
+      .filter(({ id }) => id === targetId)
+      .map(
+        ({ relativePosition }) =>
+          segmentDataStart + relativePosition,
+      )
+
+  return (
+    (await findFirstTracksData({
+      positions: getTargetPositions(tracksId),
+      readBytes,
+    })) ??
+    findTracksThroughSeekHeads({
+      readBytes,
+      remainingSeekHeadPositions: otherPositions.concat(
+        getTargetPositions(seekHeadId),
+      ),
+      segmentDataStart,
+      visitedSeekHeadPositions:
+        visitedSeekHeadPositions.concat(seekHeadPosition),
     })
   )
 }
@@ -530,19 +547,17 @@ export const readMatroskaBlockAdditionMappings = async (
   // The SeekHead names the live Tracks element. A Tracks element found
   // before the first cluster is the fallback for a file with no
   // SeekHead entry for it.
-  const seekTracksPositions = await collectSeekTargets({
-    readBytes,
-    remainingSeekHeadPositions: scan.seekHeadPositions,
-    segmentDataStart,
-    visitedSeekHeadPositions: [],
-  })
-
-  const tracksData = await findFirstTracksData({
-    positions: seekTracksPositions.concat(
-      scan.tracksPositions,
-    ),
-    readBytes,
-  })
+  const tracksData =
+    (await findTracksThroughSeekHeads({
+      readBytes,
+      remainingSeekHeadPositions: scan.seekHeadPositions,
+      segmentDataStart,
+      visitedSeekHeadPositions: [],
+    })) ??
+    (await findFirstTracksData({
+      positions: scan.tracksPositions,
+      readBytes,
+    }))
 
   if (tracksData === null) {
     throw new Error("No Matroska Tracks element found.")

@@ -1,4 +1,5 @@
-import { EMPTY, firstValueFrom, of } from "rxjs"
+import { vol } from "memfs"
+import { defer, EMPTY, firstValueFrom, of } from "rxjs"
 import {
   beforeEach,
   describe,
@@ -15,9 +16,10 @@ vi.unmock("./replaceFlacWithPcmAudioMkvMerge.js")
 
 const { runFfmpeg } = await import("./runFfmpeg.js")
 const { runMkvMerge } = await import("./runMkvMerge.js")
-const { replaceFlacWithPcmAudioMkvMerge } = await import(
-  "./replaceFlacWithPcmAudioMkvMerge.js"
-)
+const {
+  getPcmTrackFilePath,
+  replaceFlacWithPcmAudioMkvMerge,
+} = await import("./replaceFlacWithPcmAudioMkvMerge.js")
 
 const tracks = [
   {
@@ -37,7 +39,28 @@ const tracks = [
 describe(replaceFlacWithPcmAudioMkvMerge.name, () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vol.reset()
   })
+
+  const flacTracks = [
+    {
+      audioTrackIndex: 0,
+      bitDepth: "24",
+      trackId: 1,
+    },
+  ]
+
+  // Writes the PCM file the way ffmpeg would, so the test can see
+  // whether it is removed.
+  const mockFfmpegWritingPcmFile = () => {
+    vi.mocked(runFfmpeg).mockImplementation(
+      ({ outputFilePath }) =>
+        defer(async () => {
+          vol.writeFileSync(outputFilePath, "pcm")
+          return outputFilePath
+        }),
+    )
+  }
 
   test("converts the FLAC track with ffmpeg and muxes with mkvmerge", async () => {
     vi.mocked(runFfmpeg).mockReturnValue(
@@ -113,5 +136,70 @@ describe(replaceFlacWithPcmAudioMkvMerge.name, () => {
       "ffmpeg could not convert FLAC audio track 0",
     )
     expect(vi.mocked(runMkvMerge)).not.toHaveBeenCalled()
+  })
+
+  test("removes the PCM file before it emits the output path", async () => {
+    vol.mkdirSync("/media/AUDIO-CONVERTED", {
+      recursive: true,
+    })
+    mockFfmpegWritingPcmFile()
+    vi.mocked(runMkvMerge).mockReturnValue(
+      of("/media/AUDIO-CONVERTED/feature.mkv"),
+    )
+
+    await firstValueFrom(
+      replaceFlacWithPcmAudioMkvMerge({
+        filePath: "/media/feature.mkv",
+        flacTracks,
+        outputFolderName: "AUDIO-CONVERTED",
+        tracks,
+      }),
+    )
+
+    expect(
+      vol.existsSync(
+        "/media/AUDIO-CONVERTED/feature.pcm-track-1.mka",
+      ),
+    ).toBe(false)
+  })
+
+  test("fails, and removes the PCM file, when mkvmerge could not mux", async () => {
+    vol.mkdirSync("/media/AUDIO-CONVERTED", {
+      recursive: true,
+    })
+    mockFfmpegWritingPcmFile()
+    vi.mocked(runMkvMerge).mockReturnValue(EMPTY)
+
+    await expect(
+      firstValueFrom(
+        replaceFlacWithPcmAudioMkvMerge({
+          filePath: "/media/feature.mkv",
+          flacTracks,
+          outputFolderName: "AUDIO-CONVERTED",
+          tracks,
+        }),
+      ),
+    ).rejects.toThrow(
+      'mkvmerge could not mux the PCM audio into "/media/AUDIO-CONVERTED/feature.mkv"',
+    )
+    expect(
+      vol.existsSync(
+        "/media/AUDIO-CONVERTED/feature.pcm-track-1.mka",
+      ),
+    ).toBe(false)
+  })
+})
+
+describe("getPcmTrackFilePath", () => {
+  test("changes only the file name when a parent folder name has .mkv in it", () => {
+    expect(
+      getPcmTrackFilePath({
+        filePath: "/media/Show.mkv.rips/feature.mkv",
+        outputFolderName: "AUDIO-CONVERTED",
+        trackId: 2,
+      }),
+    ).toBe(
+      "/media/Show.mkv.rips/AUDIO-CONVERTED/feature.pcm-track-2.mka",
+    )
   })
 })

@@ -1,12 +1,15 @@
-import { describe, expect, test } from "vitest"
+import { describe, expect, test, vi } from "vitest"
 import {
   blockAdditionMapping,
   buildInlineTracksFile,
   buildMovedTracksFile,
+  cluster,
   dolbyVisionConfigurationType,
   dolbyVisionTracks,
+  ebmlHeader,
   element,
   matroskaIds,
+  seekHead,
   trackEntry,
 } from "./__fixtures__/matroskaHeaderBytes.js"
 import {
@@ -147,6 +150,107 @@ describe(readMatroskaBlockAdditionMappings.name, () => {
         ),
       ),
     ).toEqual([])
+  })
+
+  test("reads a SeekHead with tens of thousands of entries without overflowing the stack", async () => {
+    // mkvmerge --clusters-in-meta-seek names every cluster in a
+    // SeekHead.
+    const buildSeekHead = (
+      tracksRelativePosition: number,
+    ) =>
+      seekHead(
+        [
+          {
+            id: matroskaIds.tracks,
+            relativePosition: tracksRelativePosition,
+          },
+        ].concat(
+          Array.from({ length: 20_000 }, () => ({
+            id: matroskaIds.cluster,
+            relativePosition: 0,
+          })),
+        ),
+      )
+    const tracksRelativePosition =
+      buildSeekHead(0).length + cluster().length
+
+    expect(
+      describeMappings(
+        await readMatroskaBlockAdditionMappings(
+          readFrom(
+            Buffer.concat([
+              ebmlHeader(),
+              element(
+                matroskaIds.segment,
+                buildSeekHead(tracksRelativePosition),
+                cluster(),
+                dolbyVisionTracks(),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    ).toEqual(["0:video:dvcC", "0:video:hvcE"])
+  })
+
+  test("stops following SeekHeads once one names a Tracks element that reads", async () => {
+    const unreadSeekHeadRelativePosition = 1_000_000
+    const buildFile = (tracksRelativePosition: number) =>
+      Buffer.concat([
+        ebmlHeader(),
+        element(
+          matroskaIds.segment,
+          seekHead([
+            {
+              id: matroskaIds.tracks,
+              relativePosition: tracksRelativePosition,
+            },
+            {
+              id: matroskaIds.seekHead,
+              relativePosition:
+                unreadSeekHeadRelativePosition,
+            },
+          ]),
+          cluster(),
+          dolbyVisionTracks(),
+        ),
+      ])
+    const tracksRelativePosition =
+      seekHead([
+        { id: matroskaIds.tracks, relativePosition: 0 },
+        { id: matroskaIds.seekHead, relativePosition: 0 },
+      ]).length + cluster().length
+    const fileBytes = buildFile(tracksRelativePosition)
+    const readBytes = vi.fn(readFrom(fileBytes))
+
+    const mappings =
+      await readMatroskaBlockAdditionMappings(readBytes)
+
+    expect(describeMappings(mappings)).toEqual([
+      "0:video:dvcC",
+      "0:video:hvcE",
+    ])
+    expect(
+      readBytes.mock.calls
+        .map(([{ position }]) => position)
+        .filter((position) => position > fileBytes.length),
+    ).toEqual([])
+  })
+
+  test("refuses a file that ends inside its Tracks element", async () => {
+    const fileBytes = buildMovedTracksFile({
+      tracks: dolbyVisionTracks(),
+    })
+
+    await expect(
+      readMatroskaBlockAdditionMappings(
+        readFrom(
+          fileBytes.subarray(0, fileBytes.length - 5),
+        ),
+      ),
+    ).rejects.toThrow(
+      "Matroska element 0x1654ae6b is cut short: the file ends 5 bytes early.",
+    )
   })
 
   test("refuses a file that is not Matroska", async () => {
