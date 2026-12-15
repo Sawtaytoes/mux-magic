@@ -3,6 +3,7 @@ import { addFolderNameBeforeFilename } from "@mux-magic/tools"
 import { concatMap, map, of } from "rxjs"
 import { makeDirectory } from "../tools/guardedFileWrites.js"
 import { REORDERED_TRACKS_FOLDER_NAME } from "../tools/outputFolderNames.js"
+import { buildReorderTracksFfmpegArgs } from "../tools/reorderTracksArgs.js"
 import { runFfmpeg } from "./runFfmpeg.js"
 
 export const reorderedTracksPath =
@@ -32,21 +33,17 @@ export const reorderTracksFfmpegDefaultProps = {
   outputFolderName: REORDERED_TRACKS_FOLDER_NAME,
 } satisfies ReorderTracksFfmpegOptionalProps
 
+// For containers other than Matroska only: an ffmpeg remux drops
+// Matroska block additions such as Dolby Vision `hvcE`, so reorderTracks
+// sends Matroska files to reorderTracksMkvMerge instead.
 export const reorderTracksFfmpeg = ({
   audioTrackIndexes,
   filePath,
   outputFolderName = reorderTracksFfmpegDefaultProps.outputFolderName,
   subtitlesTrackIndexes,
   videoTrackIndexes,
-}: ReorderTracksFfmpegProps) => {
-  const hasAudioTrackIndexes = audioTrackIndexes.length > 0
-
-  const hasSubtitlesTrackIndexes =
-    subtitlesTrackIndexes.length > 0
-
-  const hasVideoTrackIndexes = videoTrackIndexes.length > 0
-
-  return of(
+}: ReorderTracksFfmpegProps) =>
+  of(
     addFolderNameBeforeFilename({
       filePath,
       folderName: outputFolderName,
@@ -59,45 +56,13 @@ export const reorderTracksFfmpeg = ({
     ),
     concatMap((outputFilePath) =>
       runFfmpeg({
-        args: [
-          "-c",
-          "copy",
-
-          "-map",
-          "0",
-
-          ...(hasAudioTrackIndexes ? ["-map", "-0:a"] : []),
-
-          ...(hasSubtitlesTrackIndexes
-            ? ["-map", "-0:s"]
-            : []),
-
-          ...(hasVideoTrackIndexes ? ["-map", "-0:v"] : []),
-
-          ...audioTrackIndexes.flatMap(
-            (audioTrackIndex) => [
-              "-map",
-              `0:a:${audioTrackIndex}`,
-            ],
-          ),
-
-          ...subtitlesTrackIndexes.flatMap(
-            (subtitlesTrackIndex) => [
-              "-map",
-              `0:s:${subtitlesTrackIndex}`,
-            ],
-          ),
-
-          ...videoTrackIndexes.flatMap(
-            (videoTrackIndex) => [
-              "-map",
-              `0:v:${videoTrackIndex}`,
-            ],
-          ),
-        ],
+        args: buildReorderTracksFfmpegArgs({
+          audioTrackIndexes,
+          subtitlesTrackIndexes,
+          videoTrackIndexes,
+        }),
         inputFilePaths: [filePath],
         outputFilePath,
       }).pipe(map(() => outputFilePath)),
     ),
   )
-}

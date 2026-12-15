@@ -9,6 +9,7 @@ import {
   type Pulldown,
   type VideoEncoder,
 } from "../cli-spawn-operations/inverseTelecineVideo.js"
+import { assertNoBlockAdditionMappings } from "../tools/blockAdditionGuards.js"
 import { filterIsVideoFile } from "../tools/filterIsVideoFile.js"
 import { withFileProgress } from "../tools/progressEmitter.js"
 
@@ -34,14 +35,22 @@ export const inverseTelecineDiscRips = ({
   }).pipe(
     filterIsVideoFile(),
     withFileProgress((fileInfo) =>
-      (isConstantBitrate
-        ? of(fileInfo.fullPath)
-        : // DVDs have variable framerate, so you first need to set it to Constant in the video track before performing an inverse telecine.
-          convertVariableToConstantBitrate({
-            filePath: fileInfo.fullPath,
-            framesPerSecond: "24000/1001",
-          })
-      ).pipe(
+      // inverseTelecineVideo re-encodes the video through ffmpeg, which
+      // drops Dolby Vision and other Matroska block additions.
+      assertNoBlockAdditionMappings({
+        commandName: "inverseTelecineDiscRips",
+        filePath: fileInfo.fullPath,
+      }).pipe(
+        concatMap(() =>
+          isConstantBitrate
+            ? of(fileInfo.fullPath)
+            : // DVDs have variable framerate, so you first need to set it to Constant in the video track before performing an inverse telecine.
+              convertVariableToConstantBitrate({
+                filePath: fileInfo.fullPath,
+                framesPerSecond: "24000/1001",
+              }),
+        ),
+
         concatMap((filePath) =>
           inverseTelecineVideo({
             filePath,

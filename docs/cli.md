@@ -27,10 +27,10 @@ pnpm media <command> --help        # options for a specific command
 | `hasManyAudioTracks` | `<sourcePath>` | List files with more than one audio track. |
 | `hasSurroundSound` | `<sourcePath>` | List files with audio channel counts above 2. |
 | `hasWrongDefaultTrack` | `<sourcePath>` | List files where the default audio or subtitle track is not the first track. |
-| `inverseTelecineDiscRips` | `<sourcePath>` | Re-encode the video track to convert 60i disc rips back to 24p (IVTC). SDR, 8-bit, native 24fps sources only. |
+| `inverseTelecineDiscRips` | `<sourcePath>` | Re-encode the video track to convert 60i disc rips back to 24p (IVTC). SDR, 8-bit, native 24fps sources only. Refuses a Matroska file with Dolby Vision or other block additions. |
 | `isMissingSubtitles` | `<sourcePath>` | List files and folders that have no subtitle tracks. |
 | `keepLanguages` | `<sourcePath>` | Remove all audio and subtitle tracks except the specified ISO 639-2 languages. |
-| `mergeOrderedChapters` | `<sourcePath> [introFilename] [outroFilename]` | Merge files that use ordered chapters with a shared intro/outro into self-contained files. Requires PCM audio (convert FLAC first). |
+| `mergeOrderedChapters` | `<sourcePath> [introFilename] [outroFilename]` | Merge files that use ordered chapters with a shared intro/outro into self-contained files. Requires PCM audio (convert FLAC first). Refuses a Matroska file with Dolby Vision or other block additions. |
 | `addSubtitles` | `<subtitlesPath> <sourcePath> [offsets...]` | Mux subtitle tracks (and optionally chapters) from a matching directory into media files. |
 | `mergeTracks` | `<subtitlesPath> <sourcePath> [offsets...]` | (DEPRECATED — alias of `addSubtitles`) Same behavior; emits a deprecation warning. |
 | `moveFiles` | `<sourcePath> <destinationPath>` | Copy all files to a destination then delete the source directory. Equivalent to `copyFiles` + delete. |
@@ -40,9 +40,9 @@ pnpm media <command> --help        # options for a specific command
 | `nameTvShowEpisodes` | `<sourcePath> <searchTerm>` | Rename episode files using titles from TVDB. Each file pairs with the TVDB episode whose number matches the `s01e06` / `1x06` in its own name; a file naming another season is skipped. |
 | `renameDemos` | `<sourcePath>` | Rename demo files to the standard format (see [Demo file format](#demo-file-format)). |
 | `renameMovieClipDownloads` | `<sourcePath>` | Rename TomSawyer AVSForums movie clips to the demo format. |
-| `reorderTracks` | `<sourcePath>` | Reorder video, audio, or subtitle tracks by index. |
+| `reorderTracks` | `<sourcePath>` | Reorder video, audio, or subtitle tracks by index. Video is always first. Matroska files go through mkvmerge, which keeps Dolby Vision and other block additions. |
 | `replaceAttachments` | `<sourceFilesPath> <destinationFilesPath>` | Copy font/attachment files from source MKVs into matching destination MKVs. |
-| `replaceFlacWithPcmAudio` | `<sourcePath>` | Convert FLAC audio tracks to PCM at the same bit depth. |
+| `replaceFlacWithPcmAudio` | `<sourcePath>` | Convert FLAC audio tracks to PCM at the same bit depth. Refuses a Matroska file with Dolby Vision or other block additions, because the ffmpeg remux would drop them. |
 | `replaceTracks` | `<sourceFilesPath> <destinationFilesPath> [offsets...]` | Replace audio, subtitle, or chapter tracks in destination files with tracks from matching source files. |
 | `setDisplayWidth` | `<sourcePath>` | Override the display width (DAR) of video files. Useful for correcting 4:3 vs 16:9 on anamorphic DVD rips. |
 | `splitChapters` | `<sourcePath> <chapterSplits...>` | Split a large file into separate files at given chapter boundaries. Useful for disc rips that contain multiple episodes. Each part's `Chapter NN` names are renumbered to start at 1; pass `--no-isRenumberingChapters` to keep the play-all numbering. |

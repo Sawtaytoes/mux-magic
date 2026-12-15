@@ -15,6 +15,7 @@ import {
   convertFlacToPcmAudio,
   convertFlacToPcmAudioDefaultProps,
 } from "../cli-spawn-operations/convertFlacToPcmAudio.js"
+import { assertNoBlockAdditionMappings } from "../tools/blockAdditionGuards.js"
 import { filterIsVideoFile } from "../tools/filterIsVideoFile.js"
 import {
   type AudioTrack,
@@ -51,7 +52,15 @@ export const replaceFlacWithPcmAudio = ({
   }).pipe(
     filterIsVideoFile(),
     withFileProgress((fileInfo) =>
-      getMediaInfo(fileInfo.fullPath)
+      // convertFlacToPcmAudio remuxes the whole file through ffmpeg,
+      // which drops Dolby Vision and other Matroska block additions.
+      assertNoBlockAdditionMappings({
+        commandName: "replaceFlacWithPcmAudio",
+        filePath: fileInfo.fullPath,
+      })
+        .pipe(
+          concatMap((filePath) => getMediaInfo(filePath)),
+        )
         .pipe(
           filter(Boolean),
           map(({ media }) => media),
