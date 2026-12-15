@@ -37,6 +37,11 @@ const mappingIdTypePattern =
 const mappingIdNamePattern =
   /\+ Block addition ID name: (.+)$/
 
+const getIsKnownTypeLabel = (
+  label: string | undefined,
+): label is string =>
+  label !== undefined && label !== "unknown"
+
 const updateLastMapping = ({
   mappings,
   update,
@@ -107,8 +112,15 @@ const parseLine = (
         update: (mapping) => ({
           ...mapping,
           idType: Number(idTypeMatch[1]),
-          name:
-            idTypeMatch[2] ?? `ID type ${idTypeMatch[1]}`,
+          // mkvinfo prints "(unknown)" for a type it does not know.
+          // Keep a `BlockAddIDName` read before this line, or name
+          // the mapping by its number, so distinct unknown types stay
+          // distinct.
+          name: getIsKnownTypeLabel(idTypeMatch[2])
+            ? idTypeMatch[2]
+            : mapping.name === "unnamed"
+              ? `ID type ${idTypeMatch[1]}`
+              : mapping.name,
         }),
       }),
     }
@@ -123,7 +135,8 @@ const parseLine = (
       mappings: updateLastMapping({
         mappings: state.mappings,
         update: (mapping) =>
-          mapping.idType === null
+          mapping.idType === null ||
+          mapping.name === `ID type ${mapping.idType}`
             ? { ...mapping, name: idNameMatch[1] }
             : mapping,
       }),

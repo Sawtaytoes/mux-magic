@@ -94,29 +94,35 @@ describe(parseBlockAdditionMappings.name, () => {
   })
 
   test("names a mapping of an unknown type by its number, or by its ID name", () => {
+    // Real mkvinfo v92 output: a known type gets its label, and an
+    // unknown one prints "(unknown)".
     expect(
       parseBlockAdditionMappings(`|+ Tracks
 | + Track
 |  + Track number: 3 (track ID for mkvmerge & mkvextract: 2)
 |  + Track type: video
 |  + Block addition mapping
-|   + Block addition ID type: 4
+|   + Block addition ID type: 4 (ITU-T T.35)
 |  + Block addition mapping
-|   + Block addition ID name: custom side data
-`),
+|   + Block addition ID type: 999 (unknown)
+|  + Block addition mapping
+|   + Block addition ID type: 998 (unknown)
+|  + Block addition mapping
+|   + Block addition ID name: name before type
+|   + Block addition ID type: 997 (unknown)
+|  + Block addition mapping
+|   + Block addition ID type: 996 (unknown)
+|   + Block addition ID name: name after type
+|  + Block addition mapping
+|   + Block addition ID name: name only
+`).map(({ idType, name }) => ({ idType, name })),
     ).toEqual([
-      {
-        idType: 4,
-        name: "ID type 4",
-        trackId: 2,
-        trackType: "video",
-      },
-      {
-        idType: null,
-        name: "custom side data",
-        trackId: 2,
-        trackType: "video",
-      },
+      { idType: 4, name: "ITU-T T.35" },
+      { idType: 999, name: "ID type 999" },
+      { idType: 998, name: "ID type 998" },
+      { idType: 997, name: "name before type" },
+      { idType: 996, name: "name after type" },
+      { idType: null, name: "name only" },
     ])
   })
 })

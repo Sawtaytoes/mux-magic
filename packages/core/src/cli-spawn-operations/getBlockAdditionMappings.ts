@@ -71,13 +71,24 @@ export const getBlockAdditionMappings = (
           }
 
           // mkvtoolnix exits 1 for warnings and 2 for errors.
+          // mkvinfo prints its error text, such as "No EBML head
+          // found", on stdout, so the end of stdout explains a failure
+          // when stderr is empty.
           if (code > 1) {
+            const failureText = (
+              stderrChunks.join("").trim() ||
+              Buffer.concat(stdoutChunks)
+                .toString("utf8")
+                .trim()
+                .split(/\r?\n/)
+                .slice(-3)
+                .join(" ")
+            ).trim()
+
             observer.error(
               new Error(
                 `mkvinfo exited with code ${code}`.concat(
-                  stderrChunks.length > 0
-                    ? `: ${stderrChunks.join("").trim()}`
-                    : "",
+                  failureText ? `: ${failureText}` : "",
                 ),
               ),
             )

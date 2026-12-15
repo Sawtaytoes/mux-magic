@@ -115,12 +115,15 @@ describe(getBlockAdditionMappings.name, () => {
     await waitForSpawn()
 
     const { process } = getLatestSpawn()
-    process.stderr.end("Error: not a Matroska file")
+    // mkvinfo v92 prints its errors on stdout, not stderr.
+    process.stdout.end(
+      "(MKVInfo) No EBML head found. This file is probably not a Matroska file.\n",
+    )
     await waitForSpawn()
     process.emit("close", 2, null)
 
     await expect(mappingsPromise).rejects.toThrow(
-      "mkvinfo exited with code 2: Error: not a Matroska file",
+      "mkvinfo exited with code 2: (MKVInfo) No EBML head found.",
     )
   })
 
