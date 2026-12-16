@@ -413,3 +413,36 @@ formats.forEach((format) => {
     },
   )
 })
+
+const pairedCounterCases = [
+  { tags: { trackNumber: 3 }, label: "track-number" },
+  { tags: { totalTracks: 12 }, label: "track-total" },
+  { tags: { discNumber: 1 }, label: "disc-number" },
+  { tags: { totalDiscs: 2 }, label: "disc-total" },
+]
+
+;(["mp3", "m4a"] as const).forEach((format) => {
+  pairedCounterCases.forEach(({ tags, label }) => {
+    test.skipIf(isFfmpegMissing)(
+      `clear-and-replace with only ${label} is a no-op on repetition in ${format}`,
+      async () => {
+        const filePath = await seedFile({
+          format,
+          suffix: label,
+        })
+        const options = {
+          filePath,
+          isAllTagsCleared: true,
+          tags,
+        }
+        await writeAudioTags(options)
+        expect(
+          (await readAudioTags(filePath)).tags,
+        ).toMatchObject(tags)
+        expect(await getTagRemovalFields(options)).toEqual(
+          [],
+        )
+      },
+    )
+  })
+})

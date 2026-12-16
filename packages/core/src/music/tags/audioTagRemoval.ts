@@ -123,8 +123,8 @@ const doesReplacementMatchEntry = ({
     const [storedNumber, storedTotal = "0"] =
       String(value).split("/")
     return (
-      number !== undefined &&
-      Number(storedNumber) === number &&
+      (number !== undefined || total !== undefined) &&
+      Number(storedNumber) === (number ?? 0) &&
       Number(storedTotal) === (total ?? 0)
     )
   }

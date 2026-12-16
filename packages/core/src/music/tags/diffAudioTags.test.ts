@@ -2,6 +2,7 @@ import { expect, test } from "vitest"
 import {
   AUDIO_TAG_FIELDS,
   type AudioTagField,
+  NUMERIC_AUDIO_TAG_FIELDS,
 } from "./audioTagFields.js"
 import {
   type AudioTagChangeType,
@@ -224,4 +225,23 @@ test("reports added when true is proposed and the file has no compilation flag",
       proposedTags: { isCompilation: true },
     })?.changeType,
   ).toBe("added")
+})
+
+NUMERIC_AUDIO_TAG_FIELDS.forEach((field) => {
+  test(`zero ${field} already matches an absent stored counter`, () => {
+    expect(
+      getDifference({
+        currentTags: {},
+        field,
+        proposedTags: { [field]: 0 },
+      })?.changeType,
+    ).toBe("unchanged")
+    expect(
+      getDifference({
+        currentTags: { [field]: 3 },
+        field,
+        proposedTags: { [field]: 0 },
+      })?.changeType,
+    ).toBe("changed")
+  })
 })

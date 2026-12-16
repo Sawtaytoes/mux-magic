@@ -73,10 +73,10 @@ const isSameValue = ({
       ? Number(currentValue) === Number(proposedValue)
       : String(currentValue) === String(proposedValue)
 
-// Writing `false` to a boolean flag removes it in FLAC, Ogg, ID3v2, and
-// MP4 alike, so the file reads back with no value. A missing flag
-// already says `false`; only a stored `true` differs from it.
-const isAbsentBooleanMatchingFalse = ({
+// Cleared flags and numeric counters read back as absent in the tag
+// formats we write. An absent value already matches false or zero;
+// an existing nonzero counter or true flag still needs clearing.
+const isAbsentValueMatchingClear = ({
   currentValue,
   field,
   proposedValue,
@@ -85,9 +85,10 @@ const isAbsentBooleanMatchingFalse = ({
   field: AudioTagField
   proposedValue: AudioTagValue
 }) =>
-  booleanFields.includes(field) &&
-  proposedValue === false &&
-  currentValue === undefined
+  currentValue === undefined &&
+  ((booleanFields.includes(field) &&
+    proposedValue === false) ||
+    (numericFields.includes(field) && proposedValue === 0))
 
 // `undefined` means "no proposal for this field", which matches
 // writeAudioTags leaving the existing value alone. An explicit empty
@@ -102,7 +103,7 @@ const getChangeType = ({
   proposedValue: AudioTagValue
 }): AudioTagChangeType =>
   proposedValue === undefined ||
-  isAbsentBooleanMatchingFalse({
+  isAbsentValueMatchingClear({
     currentValue,
     field,
     proposedValue,
