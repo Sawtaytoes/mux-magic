@@ -487,6 +487,10 @@ export const commandConfigs: Record<
   writeAudioTags: {
     getObservable: (body) =>
       writeAudioTags({
+        fieldsToRemove: body.fieldsToRemove,
+        isAllTagsCleared: body.isAllTagsCleared,
+        isEmbeddedPicturesCleared:
+          body.isEmbeddedPicturesCleared,
         isDryRun: body.isDryRun,
         isRecursive: body.isRecursive,
         isTimestampPreserved: body.isTimestampPreserved,
@@ -507,6 +511,8 @@ export const commandConfigs: Record<
               "date",
               "discNumber",
               "genres",
+              "musicBrainzArtistId",
+              "musicBrainzAlbumArtistId",
               "totalDiscs",
             ] as const
           )

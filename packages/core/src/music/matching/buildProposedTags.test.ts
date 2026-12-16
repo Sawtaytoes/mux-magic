@@ -260,3 +260,36 @@ describe(buildProposedTags.name, () => {
     ).toBeUndefined()
   })
 })
+
+test("proposes the printed credit and all artist IDs without substituting canonical names", () => {
+  const release = buildRelease({
+    artistCredit: [
+      {
+        artistId: "artist-1",
+        name: "Canonical One",
+        creditedName: "Stage One",
+        joinPhrase: " & ",
+      },
+      {
+        artistId: "artist-2",
+        name: "Canonical Two",
+        creditedName: "Stage Two",
+        joinPhrase: "",
+      },
+    ],
+  })
+  const tags = buildProposedTags({
+    release,
+    track: getReleaseTracksForMatching(release)[0],
+  })
+  expect(tags.artist).toBe("Stage One & Stage Two")
+  expect(tags.albumArtist).toBe("Stage One & Stage Two")
+  expect(tags.musicBrainzArtistId).toEqual([
+    "artist-1",
+    "artist-2",
+  ])
+  expect(tags.musicBrainzAlbumArtistId).toEqual([
+    "artist-1",
+    "artist-2",
+  ])
+})

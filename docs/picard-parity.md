@@ -190,6 +190,20 @@ pressing outranks a European one for the same release group.
 | `release_ars` / `track_ars` | true | Fetch release-level and track-level relationships (performers, composers, arrangers). Soundtracks need these. |
 | `guess_tracknumber_and_title` | true | Derive a track number and title from the filename when tags have none. |
 
+### Credited names and artist IDs in tag proposals
+
+Lookup metadata retains the standardized and translated `name` controlled by the
+settings above. A release and each track also retain their printed `creditedName`.
+Tag proposals join those credited names with MusicBrainz's exact join phrases, falling
+back to the resolved name only when a credit is missing. Explicit punctuation conversion
+also applies to the credited name. This keeps a stage name from being replaced by the
+canonical artist entity's name.
+
+Track and album artist IDs retain every credited artist, in credit order, with duplicate
+IDs removed. The write API accepts either the existing single string or an array.
+FLAC/Vorbis, ID3v2.4, APE, and MP4 store each ID separately; they are never comma-joined.
+Readers return a string for one ID and an array for multiple IDs.
+
 ### Genres
 
 | Setting | Value |

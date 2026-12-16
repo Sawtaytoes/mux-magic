@@ -1,9 +1,19 @@
 # 2026-08-24 — The tagger's defaults reproduce Picard exactly, and re-tagging a filed album is a no-op
 
+> [!WARNING]
+> Artist spelling in MusicBrainz tag proposals is superseded by [credited artist names](2026-12-16-music-tag-proposals-preserve-credited-artist-names.md). All other defaults and naming rules below remain in force.
+
 - **Status:** Accepted
-- **Date decided:** 2026-08-24
+- **Date:** 2026-08-24
+- **Type:** core
 - **Area:** core / web
+- **Supersedes:** —
+- **Superseded by:** In part, [credited artist names in tag proposals](2026-12-16-music-tag-proposals-preserve-credited-artist-names.md).
 - **Source:** owner's live `Picard.ini` (MusicBrainz Picard 2.13.3), read over SSH from two machines plus a 2018 backup; parity doc `docs/picard-parity.md`
+
+## Context
+
+The existing music library was built using the recorded Picard configuration. The original decision makes those defaults and its naming script the compatibility contract.
 
 ## Decision
 
@@ -36,8 +46,12 @@ The file naming rule is Picard's Preset 1, unmodified, and it is **conditional**
 
 **Building the `acousticbrainz` plugin.** That project stopped collecting data in 2022. It is a dead source.
 
-## Why it must not be re-litigated
+## Why
 
 The library has been built on this exact structure since **February 2018** — the 2018 Picard 1.4.2 config carries the same rule, and the two current machines agree on it byte for byte. It is not a recent preference. Any deviation renames files that have been correct for eight years, on a share with **no Recycle Bin**, where the only safety net is an hourly ZFS snapshot.
 
 The no-op acceptance test is cheap to run and hard to argue with, because the existing library is thousands of already-correct examples.
+
+## Evidence
+
+The original source is the live Picard configuration and its matching older backup, as recorded in [Picard parity](../picard-parity.md). The naming examples there define the unchanged compatibility checks.

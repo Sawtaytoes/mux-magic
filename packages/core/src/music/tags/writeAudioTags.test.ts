@@ -86,6 +86,9 @@ const roundTripFormats: AudioFixtureFormat[] = [
   "mp3",
   "m4a",
   "opus",
+  "wav",
+  "aiff",
+  "ogg",
 ]
 
 roundTripFormats.forEach((format) => {
@@ -435,5 +438,43 @@ test("rejects with an error naming the file when the file is missing", async () 
     writeAudioTags({ filePath, tags: { title: "Nope" } }),
   ).rejects.toThrow(
     `Cannot write audio tags to "${filePath}"`,
+  )
+})
+
+roundTripFormats.forEach((format) => {
+  test.skipIf(isFfmpegMissing)(
+    `round-trips multiple artist IDs in ${format}`,
+    async () => {
+      const filePath = await createFixture({
+        fileName: `artist-ids.${format}`,
+        format,
+      })
+      const ids = [
+        "11111111-1111-4111-8111-111111111111",
+        "22222222-2222-4222-8222-222222222222",
+      ]
+      await writeAudioTags({
+        filePath,
+        tags: {
+          musicBrainzArtistId: ids,
+          musicBrainzAlbumArtistId: ids,
+        },
+      })
+      const { tags } = await readAudioTags(filePath)
+      expect(tags.musicBrainzArtistId).toEqual(ids)
+      expect(tags.musicBrainzAlbumArtistId).toEqual(ids)
+      expect(
+        diffAudioTags({
+          currentTags: tags,
+          proposedTags: {
+            musicBrainzArtistId: ids,
+            musicBrainzAlbumArtistId: ids,
+          },
+        }).filter(
+          (difference) =>
+            difference.changeType !== "unchanged",
+        ),
+      ).toEqual([])
+    },
   )
 })

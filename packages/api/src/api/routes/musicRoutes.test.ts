@@ -13,6 +13,11 @@ import {
 // neither belongs in a route test, and both have their own suites against
 // ffmpeg-generated fixtures.
 vi.mock(
+  "@mux-magic/core/src/music/tags/audioTagRemoval.js",
+  () => ({ getTagRemovalFields: vi.fn(async () => []) }),
+)
+
+vi.mock(
   "@mux-magic/core/src/music/tags/readAudioTags.js",
   () => ({ readAudioTags: vi.fn() }),
 )
@@ -21,6 +26,7 @@ vi.mock(
   () => ({ writeAudioTags: vi.fn() }),
 )
 
+import { getTagRemovalFields } from "@mux-magic/core/src/music/tags/audioTagRemoval.js"
 import { readAudioTags } from "@mux-magic/core/src/music/tags/readAudioTags.js"
 import { writeAudioTags } from "@mux-magic/core/src/music/tags/writeAudioTags.js"
 import {
@@ -48,6 +54,8 @@ const mockCurrentTags = (tags: Record<string, unknown>) => {
 
 describe("POST /music/tags", () => {
   beforeEach(() => {
+    vi.mocked(getTagRemovalFields).mockReset()
+    vi.mocked(getTagRemovalFields).mockResolvedValue([])
     vi.mocked(readAudioTags).mockReset()
     vi.mocked(writeAudioTags).mockReset()
     vi.mocked(writeAudioTags).mockResolvedValue(undefined)
@@ -458,4 +466,55 @@ describe("POST /music/duplicates/resolve", () => {
       ),
     ).toBe("track")
   })
+})
+
+test("the reviewed route forwards every artist ID without joining or truncating them", async () => {
+  mockCurrentTags({})
+  const ids = ["artist-one", "artist-two"]
+  const response = await postTags({
+    filePath: "/music/01.flac",
+    tags: {
+      musicBrainzArtistId: ids,
+      musicBrainzAlbumArtistId: ids,
+    },
+  })
+  await expect(response.json()).resolves.toMatchObject({
+    changedFields: [
+      "musicBrainzArtistId",
+      "musicBrainzAlbumArtistId",
+    ],
+  })
+  expect(
+    vi.mocked(writeAudioTags).mock.lastCall?.[0].tags,
+  ).toEqual({
+    musicBrainzArtistId: ids,
+    musicBrainzAlbumArtistId: ids,
+  })
+})
+
+test("removal-only requests report the same native removals in dry and live modes", async () => {
+  mockCurrentTags({})
+  vi.mocked(writeAudioTags).mockClear()
+  vi.mocked(getTagRemovalFields).mockResolvedValue([
+    "native:BARCODE",
+    "embeddedPictures",
+  ])
+  const options = {
+    filePath: "/music/01.flac",
+    fieldsToRemove: ["BARCODE"],
+    isEmbeddedPicturesCleared: true,
+    tags: {},
+  }
+  const dryResponse = await postTags({
+    ...options,
+    isDryRun: true,
+  })
+  expect(vi.mocked(writeAudioTags)).not.toHaveBeenCalled()
+  const liveResponse = await postTags(options)
+  expect(await liveResponse.json()).toEqual(
+    await dryResponse.json(),
+  )
+  expect(
+    vi.mocked(writeAudioTags).mock.lastCall?.[0],
+  ).toMatchObject(options)
 })
