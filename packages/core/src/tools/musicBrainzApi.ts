@@ -140,6 +140,7 @@ export type MusicBrainzRawReleaseSearch = {
 }
 
 export type MusicBrainzArtistCreditPart = {
+  creditedName?: string
   artistId: string
   name: string
   joinPhrase: string
@@ -314,6 +315,12 @@ const mapArtistCredit = ({
 }) =>
   (rawCredits ?? []).map((rawCredit) => ({
     artistId: rawCredit.artist?.id ?? "",
+    creditedName: rawCredit.name
+      ? applyPunctuationStyle({
+          isPunctuationConverted,
+          text: rawCredit.name,
+        })
+      : undefined,
     joinPhrase: rawCredit.joinphrase ?? "",
     name: resolveArtistName({
       artistNameLocale,

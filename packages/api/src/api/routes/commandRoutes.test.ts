@@ -357,3 +357,31 @@ describe("POST /commands/:name — allowed file roots", () => {
     )
   })
 })
+
+test("bulk tag jobs forward the removal controls and every artist ID", async () => {
+  const response = await post("/commands/writeAudioTags", {
+    sourcePath: "/music",
+    isDryRun: true,
+    fieldsToRemove: ["BARCODE"],
+    isEmbeddedPicturesCleared: true,
+    musicBrainzArtistId: ["one", "two"],
+    musicBrainzAlbumArtistId: ["one", "two"],
+  })
+  expect(response.status).toBe(202)
+  expect(
+    vi.mocked(writeAudioTags),
+  ).toHaveBeenLastCalledWith({
+    sourcePath: "/music",
+    isDryRun: true,
+    isRecursive: false,
+    recursiveDepth: 1,
+    isTimestampPreserved: true,
+    isAllTagsCleared: false,
+    isEmbeddedPicturesCleared: true,
+    fieldsToRemove: ["BARCODE"],
+    tags: {
+      musicBrainzArtistId: ["one", "two"],
+      musicBrainzAlbumArtistId: ["one", "two"],
+    },
+  })
+})

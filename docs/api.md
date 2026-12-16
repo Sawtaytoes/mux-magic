@@ -383,3 +383,39 @@ curl -X POST http://localhost:3000/api/sequences/run \
 ```
 
 The response carries the job id; `curl -N http://localhost:3000/api/jobs/<jobId>/logs` tails the unified log stream.
+
+## Explicit audio tag removal
+
+`POST /music/tags` (one reviewed file) and the `writeAudioTags` bulk command accept
+`fieldsToRemove`, `isAllTagsCleared`, and `isEmbeddedPicturesCleared`. All default to
+no removal. Clear operations run before the supplied replacement tags are written.
+The bulk command also accepts `musicBrainzArtistId` and `musicBrainzAlbumArtistId`
+as a single string or an array of separate IDs.
+
+`fieldsToRemove` names native tags: `BARCODE` in Vorbis/FLAC or APE, `TXXX:BARCODE`
+in ID3, and `----:com.apple.iTunes:BARCODE` in MP4. ID3 frame names such as `USLT`
+remove all matching frames; a named user-text field removes only that description.
+Use `isAllTagsCleared: true` to remove all fields, including custom fields and
+secondary tag blocks. The all-fields option and a nonempty named list cannot be combined.
+
+Embedded pictures remain unless `isEmbeddedPicturesCleared: true` is supplied.
+Picture field names are refused in `fieldsToRemove`; sidecar pictures are never touched.
+An absent ordinary tag still means keep its existing value.
+
+Use `isDryRun: true` first. The result lists ordinary changed fields, `native:<name>`
+for removed native fields, and `embeddedPictures` for removed pictures. The same
+request against the resulting file is a no-op. A removal-only request uses `tags: {}`
+on the reviewed route. For example:
+
+```json
+{
+  "filePath": "/music/review/01 Track.flac",
+  "fieldsToRemove": ["BARCODE", "ACOUSTID_ID", "LYRICS"],
+  "isEmbeddedPicturesCleared": true,
+  "isDryRun": true,
+  "tags": {}
+}
+```
+
+These controls are available through HTTP and the core command; the existing bulk
+editor's ordinary field controls remain unchanged. No operation re-encodes audio.

@@ -2772,7 +2772,41 @@ export const applyCoverArtRequestSchema = z.object({
   sourcePath: musicSourcePathSchema,
 })
 
+const audioTagRemovalSchema = z.object({
+  fieldsToRemove: z
+    .array(z.string().min(1))
+    .optional()
+    .describe(
+      "Native field names to remove, such as BARCODE, TXXX:BARCODE, or ----:com.apple.iTunes:BARCODE. Pictures require the separate picture option. Removals happen before setting tags.",
+    ),
+  isAllTagsCleared: z
+    .boolean()
+    .default(false)
+    .describe(
+      "Clear all existing tag fields, including custom fields, before setting the requested tags. Embedded pictures stay unless their separate option is enabled. Mutually exclusive with fieldsToRemove.",
+    ),
+  isEmbeddedPicturesCleared: z
+    .boolean()
+    .default(false)
+    .describe(
+      "Remove every embedded picture. Sidecar artwork and audio data stay unchanged.",
+    ),
+})
+
 export const writeAudioTagsRequestSchema = z.object({
+  ...audioTagRemovalSchema.shape,
+  musicBrainzArtistId: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .describe(
+      "Track artist IDs, stored as separate values. A single string remains accepted.",
+    ),
+  musicBrainzAlbumArtistId: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .describe(
+      "All credited album artist IDs, stored as separate values. A single string remains accepted.",
+    ),
   album: z
     .string()
     .optional()
@@ -2935,6 +2969,7 @@ export const renameFilesAndFoldersRequestSchema = z.object({
 // The reviewed, per-file tag write behind the tag table's Apply button.
 // One row, one request — so a per-row failure stays a per-row failure.
 export const musicTagWriteRequestSchema = z.object({
+  ...audioTagRemovalSchema.shape,
   filePath: z
     .string()
     .describe(
@@ -2954,6 +2989,8 @@ export const musicTagWriteRequestSchema = z.object({
     ),
   tags: z
     .object({
+      acoustIdId: z.string().optional(),
+      acoustIdFingerprint: z.string().optional(),
       album: z.string().optional(),
       albumArtist: z.string().optional(),
       artist: z.string().optional(),
@@ -2963,8 +3000,12 @@ export const musicTagWriteRequestSchema = z.object({
       discNumber: z.number().optional(),
       genres: z.array(z.string()).optional(),
       isCompilation: z.boolean().optional(),
-      musicBrainzAlbumArtistId: z.string().optional(),
-      musicBrainzArtistId: z.string().optional(),
+      musicBrainzAlbumArtistId: z
+        .union([z.string(), z.array(z.string())])
+        .optional(),
+      musicBrainzArtistId: z
+        .union([z.string(), z.array(z.string())])
+        .optional(),
       musicBrainzRecordingId: z.string().optional(),
       musicBrainzReleaseGroupId: z.string().optional(),
       musicBrainzReleaseId: z.string().optional(),

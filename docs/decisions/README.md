@@ -19,6 +19,7 @@ If you are an agent: skim this index at the start of any non-trivial task. Befor
 
 | Date decided | Decision | Area | Status |
 | --- | --- | --- | --- |
+| 2026-12-16 | [Music tag proposals preserve credited artist names](2026-12-16-music-tag-proposals-preserve-credited-artist-names.md) | core | Accepted |
 | 2026-12-15 | [Matroska video keeps its block additions, or the command refuses the file](2026-12-15-matroska-video-keeps-its-block-additions-or-the-command-refuses.md) | core | Accepted |
 | 2026-12-14 | [A subtitle track's language survives extraction and merge](2026-12-14-a-subtitle-track-language-survives-extraction-and-merge.md) | core | Accepted |
 | 2026-12-14 | [A forced subtitle flag survives extraction and merge](2026-12-14-a-forced-subtitle-flag-survives-extraction-and-merge.md) | core | Accepted |
@@ -58,7 +59,7 @@ If you are an agent: skim this index at the start of any non-trivial task. Befor
 | 2026-08-28 | [Automatic music matching tries every provider; specific matchers own release selection](2026-08-28-auto-music-matching-tries-every-provider-and-specific-matchers-own-release-lookup.md) | core / api / web | Accepted |
 | 2026-08-27 | [Assert every `/opt/makemkv` binary you actually run; the transplant is not fully self-contained (and read rip-deck's Dockerfile first)](2026-08-27-the-makemkv-transplant-is-not-self-contained-mmccextr-is-musl.md) | infra | Accepted |
 | 2026-08-24 | [The bulk tag command and the reviewed per-file write stay separate](2026-08-24-the-bulk-tag-command-and-the-reviewed-write-are-separate.md) | core / server/api / web | Accepted |
-| 2026-08-24 | [The tagger's defaults reproduce Picard exactly, and re-tagging a filed album is a no-op](2026-08-24-the-tagger-reproduces-picard-defaults-exactly.md) | core / web | Accepted |
+| 2026-08-24 | [The tagger's defaults reproduce Picard exactly, and re-tagging a filed album is a no-op](2026-08-24-the-tagger-reproduces-picard-defaults-exactly.md) | core / web | Superseded in part by [credited artist names](2026-12-16-music-tag-proposals-preserve-credited-artist-names.md) |
 | 2026-08-24 | [Provider responses cache in SQLite, and the cache is disposable](2026-08-24-provider-responses-cache-in-sqlite.md) | core | Superseded in part by [2026-09-29](2026-09-29-every-provider-read-is-network-first-and-a-cache-fallback-is-reported.md) |
 | 2026-08-21 | [Subtitle track names are provenance and survive extraction as base64url](2026-08-21-subtitle-track-names-are-provenance-and-survive-as-base64url.md) | core | Accepted |
 | 2026-08-21 | [Hide `exited` jobs by default, and lay the jobs view out as a grid](2026-08-21-exited-jobs-are-hidden-by-default-and-the-jobs-view-is-a-grid.md) | web | Accepted |

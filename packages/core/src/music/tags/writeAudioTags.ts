@@ -1,6 +1,7 @@
 import { stat } from "node:fs/promises"
 import { extname } from "node:path"
 import {
+  ApeTag,
   ByteVector,
   File,
   Id3v2FrameClassType,
@@ -20,6 +21,12 @@ import {
   utimes,
 } from "../../tools/guardedFileWrites.js"
 import type { AudioTags } from "./audioTagFields.js"
+import {
+  type AudioTagRemovalOptions,
+  applyTagRemoval,
+  resolveNativeFieldsToRemove,
+  validateTagRemovalOptions,
+} from "./audioTagRemoval.js"
 
 const ITUNES_MEAN_STRING = "com.apple.iTunes"
 
@@ -229,6 +236,63 @@ const applyDateField = ({
   }
 }
 
+const applyArtistIds = ({
+  tag,
+  value,
+  name,
+}: {
+  tag: Tag
+  value: string | string[] | undefined
+  name: "Artist" | "Album Artist"
+}) => {
+  if (value === undefined) {
+    return
+  }
+  const values = (
+    Array.isArray(value) ? value : [value]
+  ).filter((entry) => entry !== "")
+  const nativeKey =
+    name === "Artist"
+      ? "MUSICBRAINZ_ARTISTID"
+      : "MUSICBRAINZ_ALBUMARTISTID"
+  const description = `MusicBrainz ${name} Id`
+  if (tag instanceof XiphComment) {
+    tag.setFieldAsStrings(nativeKey, ...values)
+  } else if (tag instanceof Id3v2Tag) {
+    applyId3UserTextFrame({
+      description,
+      id3Tag: tag,
+      value: "",
+    })
+    if (values.length > 0) {
+      tag.addFrame(
+        Object.assign(
+          Id3v2UserTextInformationFrame.fromDescription(
+            description,
+          ),
+          { text: values },
+        ),
+      )
+    }
+  } else if (tag instanceof Mpeg4AppleTag) {
+    tag.setItunesStrings(
+      ITUNES_MEAN_STRING,
+      description,
+      ...values,
+    )
+  } else if (tag instanceof ApeTag) {
+    tag.setStringValues(nativeKey, values)
+  } else if (values.length > 1) {
+    throw new Error(
+      "Multiple MusicBrainz artist IDs are not supported for this tag format",
+    )
+  } else if (name === "Artist") {
+    tag.musicBrainzArtistId = values[0] ?? ""
+  } else {
+    tag.musicBrainzReleaseArtistId = values[0] ?? ""
+  }
+}
+
 const applyAudioTags = ({
   tag,
   tags,
@@ -329,18 +393,15 @@ const applyAudioTags = ({
     value: tags.musicBrainzRecordingId,
   })
 
-  applyStringField({
-    assignValue: (nextValue) => {
-      tag.musicBrainzArtistId = nextValue
-    },
+  applyArtistIds({
+    tag,
     value: tags.musicBrainzArtistId,
+    name: "Artist",
   })
-
-  applyStringField({
-    assignValue: (nextValue) => {
-      tag.musicBrainzReleaseArtistId = nextValue
-    },
+  applyArtistIds({
+    tag,
     value: tags.musicBrainzAlbumArtistId,
+    name: "Album Artist",
   })
 
   applyStringField({
@@ -378,7 +439,8 @@ const applyTagsToAudioFile = ({
   filePath,
   isDryRun,
   tags,
-}: {
+  ...removalOptions
+}: AudioTagRemovalOptions & {
   filePath: string
   isDryRun: boolean
   tags: AudioTags
@@ -387,6 +449,7 @@ const applyTagsToAudioFile = ({
   const isFileSaved = !isDryRun
 
   try {
+    applyTagRemoval({ audioFile, ...removalOptions })
     applyAudioTags({
       tag: resolveWritableTag({ audioFile, filePath }),
       tags,
@@ -411,7 +474,8 @@ export const writeAudioTags = ({
   isDryRun = false,
   isTimestampPreserved = true,
   tags,
-}: {
+  ...removalOptions
+}: AudioTagRemovalOptions & {
   filePath: string
   isDryRun?: boolean
   isTimestampPreserved?: boolean
@@ -420,11 +484,23 @@ export const writeAudioTags = ({
   stat(filePath)
     .then((originalFileStats) =>
       Promise.resolve()
-        .then(() => {
-          applyTagsToAudioFile({ filePath, isDryRun, tags })
+        .then(async () => {
+          validateTagRemovalOptions(removalOptions)
+          const fieldsToRemove =
+            await resolveNativeFieldsToRemove({
+              filePath,
+              fieldsToRemove: removalOptions.fieldsToRemove,
+            })
+          applyTagsToAudioFile({
+            filePath,
+            isDryRun,
+            tags,
+            ...removalOptions,
+            fieldsToRemove,
+          })
         })
         .then(() =>
-          isTimestampPreserved
+          isTimestampPreserved && !isDryRun
             ? utimes(
                 filePath,
                 originalFileStats.atime,

@@ -98,6 +98,11 @@ window.commandDescriptions = {
   "writeAudioTags": {
     "summary": "Set the same tag fields on every audio file under a folder — MP3Tag's bulk edit. The reviewed, per-file write behind the tag table is POST /music/tags, not this command.",
     "fields": {
+      "fieldsToRemove": "Native field names to remove, such as BARCODE, TXXX:BARCODE, or ----:com.apple.iTunes:BARCODE. Pictures require the separate picture option. Removals happen before setting tags.",
+      "isAllTagsCleared": "Clear all existing tag fields, including custom fields, before setting the requested tags. Embedded pictures stay unless their separate option is enabled. Mutually exclusive with fieldsToRemove.",
+      "isEmbeddedPicturesCleared": "Remove every embedded picture. Sidecar artwork and audio data stay unchanged.",
+      "musicBrainzArtistId": "Track artist IDs, stored as separate values. A single string remains accepted.",
+      "musicBrainzAlbumArtistId": "All credited album artist IDs, stored as separate values. A single string remains accepted.",
       "album": "Album title to set on every matched file. Leave empty to keep whatever each file already has.",
       "albumArtist": "Album artist to set on every matched file. This is the field that decides the library folder, so it is the most common bulk edit.",
       "artist": "Track artist to set on every matched file. On a compilation this differs per track, so set it here only when every file really does share one artist.",
@@ -449,9 +454,10 @@ window.commandDescriptions = {
     }
   },
   "deleteCopiedOriginals": {
-    "summary": "Delete the original source files that were copied by a prior copyFiles or moveFiles step. Receives its pathsToDelete list via linkedTo from the prior step's copiedSourcePaths output.",
+    "summary": "Delete the original source files that were copied by a prior copyFiles or moveFiles step. Receives its pathsToDelete list via linkedTo from the prior step's copiedSourcePaths output, and copiedDestinationPaths from its copiedDestinationPaths output. Deletes nothing unless every copy is confirmed.",
     "fields": {
-      "pathsToDelete": "List of file or folder paths to delete. Typically provided via linkedTo from a prior copyFiles step's copiedSourcePaths output. Is a no-op when the list is empty."
+      "pathsToDelete": "List of file or folder paths to delete. Typically provided via linkedTo from a prior copyFiles step's copiedSourcePaths output. Is a no-op when the list is empty.",
+      "copiedDestinationPaths": "The copy of each path in pathsToDelete, in the same order. Link it from the same copy step's copiedDestinationPaths output. Nothing is deleted unless every copy exists and matches its original's size."
     }
   },
   "nameAnimeEpisodes": {

@@ -5972,6 +5972,22 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
+                        /** @description Native field names to remove, such as BARCODE, TXXX:BARCODE, or ----:com.apple.iTunes:BARCODE. Pictures require the separate picture option. Removals happen before setting tags. */
+                        fieldsToRemove?: string[];
+                        /**
+                         * @description Clear all existing tag fields, including custom fields, before setting the requested tags. Embedded pictures stay unless their separate option is enabled. Mutually exclusive with fieldsToRemove.
+                         * @default false
+                         */
+                        isAllTagsCleared?: boolean;
+                        /**
+                         * @description Remove every embedded picture. Sidecar artwork and audio data stay unchanged.
+                         * @default false
+                         */
+                        isEmbeddedPicturesCleared?: boolean;
+                        /** @description Track artist IDs, stored as separate values. A single string remains accepted. */
+                        musicBrainzArtistId?: string | string[];
+                        /** @description All credited album artist IDs, stored as separate values. A single string remains accepted. */
+                        musicBrainzAlbumArtistId?: string | string[];
                         /** @description Album title to set on every matched file. Leave empty to keep whatever each file already has. */
                         album?: string;
                         /** @description Album artist to set on every matched file. This is the field that decides the library folder, so it is the most common bulk edit. */
@@ -6149,6 +6165,18 @@ export interface paths {
             requestBody?: {
                 content: {
                     "application/json": {
+                        /** @description Native field names to remove, such as BARCODE, TXXX:BARCODE, or ----:com.apple.iTunes:BARCODE. Pictures require the separate picture option. Removals happen before setting tags. */
+                        fieldsToRemove?: string[];
+                        /**
+                         * @description Clear all existing tag fields, including custom fields, before setting the requested tags. Embedded pictures stay unless their separate option is enabled. Mutually exclusive with fieldsToRemove.
+                         * @default false
+                         */
+                        isAllTagsCleared?: boolean;
+                        /**
+                         * @description Remove every embedded picture. Sidecar artwork and audio data stay unchanged.
+                         * @default false
+                         */
+                        isEmbeddedPicturesCleared?: boolean;
                         /** @description Absolute path of the audio file to write. Must be absolute and traversal-free. */
                         filePath: string;
                         /**
@@ -6163,6 +6191,8 @@ export interface paths {
                         isTimestampPreserved?: boolean;
                         /** @description The tag set to write. Only the fields present are compared and written; an absent field means leave whatever the file already has. */
                         tags: {
+                            acoustIdId?: string;
+                            acoustIdFingerprint?: string;
                             album?: string;
                             albumArtist?: string;
                             artist?: string;
@@ -6172,8 +6202,8 @@ export interface paths {
                             discNumber?: number;
                             genres?: string[];
                             isCompilation?: boolean;
-                            musicBrainzAlbumArtistId?: string;
-                            musicBrainzArtistId?: string;
+                            musicBrainzAlbumArtistId?: string | string[];
+                            musicBrainzArtistId?: string | string[];
                             musicBrainzRecordingId?: string;
                             musicBrainzReleaseGroupId?: string;
                             musicBrainzReleaseId?: string;
