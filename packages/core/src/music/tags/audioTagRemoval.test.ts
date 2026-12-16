@@ -6,10 +6,12 @@ import {
   ByteVector,
   File,
   Id3v2Tag,
+  Id3v2UniqueFileIdentifierFrame,
   Id3v2UserTextInformationFrame,
   Mpeg4AppleTag,
   Picture,
   PictureType,
+  StringType,
   TagTypes,
   XiphComment,
 } from "node-taglib-sharp"
@@ -20,6 +22,7 @@ import {
   generateAudioFixture,
   getIsFfmpegAvailable,
 } from "../fixtures/generateAudioFixture.js"
+import type { AudioTags } from "./audioTagFields.js"
 import {
   getTagRemovalFields,
   validateTagRemovalOptions,
@@ -446,3 +449,117 @@ const pairedCounterCases = [
     )
   })
 })
+
+const completeTags: AudioTags = {
+  title: "Complete title",
+  artist: "Credited performer",
+  albumArtist: "Credited album artist",
+  album: "Complete album",
+  trackNumber: 3,
+  totalTracks: 12,
+  discNumber: 1,
+  totalDiscs: 2,
+  date: "2019-05-17",
+  genres: ["Ambient", "Electronic"],
+  composer: "Credited composer",
+  comment: "Reviewed comment",
+  isCompilation: true,
+  musicBrainzReleaseId:
+    "11111111-1111-4111-8111-111111111111",
+  musicBrainzRecordingId:
+    "22222222-2222-4222-8222-222222222222",
+  musicBrainzReleaseGroupId:
+    "33333333-3333-4333-8333-333333333333",
+  musicBrainzArtistId: [
+    "44444444-4444-4444-8444-444444444444",
+    "55555555-5555-4555-8555-555555555555",
+  ],
+  musicBrainzAlbumArtistId: [
+    "44444444-4444-4444-8444-444444444444",
+    "55555555-5555-4555-8555-555555555555",
+  ],
+  acoustIdId: "66666666-6666-4666-8666-666666666666",
+  acoustIdFingerprint: "AQADtEmSREkSJUmSJEmSJEmSJEmSJEmS",
+}
+
+formats.forEach((format) => {
+  test.skipIf(isFfmpegMissing)(
+    `reapplying every canonical tag after clearing is a no-op in ${format}`,
+    async () => {
+      const filePath = await seedFile({
+        format,
+        suffix: "complete-tags",
+      })
+      const options = {
+        filePath,
+        isAllTagsCleared: true,
+        tags: completeTags,
+      }
+      await writeAudioTags(options)
+      expect((await readAudioTags(filePath)).tags).toEqual(
+        completeTags,
+      )
+      expect(await getTagRemovalFields(options)).toEqual([])
+    },
+  )
+})
+
+test.skipIf(isFfmpegMissing)(
+  "UFIDs with another owner or a different recording ID still require removal",
+  async () => {
+    const filePath = await seedFile({
+      format: "mp3",
+      suffix: "foreign-ufid",
+    })
+    const recordingId =
+      "22222222-2222-4222-8222-222222222222"
+    const options = {
+      filePath,
+      isAllTagsCleared: true,
+      tags: { musicBrainzRecordingId: recordingId },
+    }
+    await writeAudioTags(options)
+    const audioFile = File.createFromPath(filePath)
+    try {
+      const tag = audioFile.getTag(
+        TagTypes.Id3v2,
+        false,
+      ) as Id3v2Tag
+      tag.addFrame(
+        Id3v2UniqueFileIdentifierFrame.fromData(
+          "https://example.test/identifiers",
+          ByteVector.fromString(
+            recordingId,
+            StringType.UTF8,
+          ),
+        ),
+      )
+      audioFile.save()
+    } finally {
+      audioFile.dispose()
+    }
+    expect(await getTagRemovalFields(options)).toEqual([
+      "native:UFID",
+    ])
+    await writeAudioTags(options)
+    expect(await getTagRemovalFields(options)).toEqual([])
+    const changedOptions = {
+      ...options,
+      tags: {
+        musicBrainzRecordingId:
+          "77777777-7777-4777-8777-777777777777",
+      },
+    }
+    expect(
+      await getTagRemovalFields(changedOptions),
+    ).toEqual(["native:UFID"])
+    await writeAudioTags(changedOptions)
+    expect(
+      (await readAudioTags(filePath)).tags
+        .musicBrainzRecordingId,
+    ).toBe(changedOptions.tags.musicBrainzRecordingId)
+    expect(
+      await getTagRemovalFields(changedOptions),
+    ).toEqual([])
+  },
+)

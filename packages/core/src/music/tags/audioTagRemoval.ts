@@ -128,6 +128,19 @@ const doesReplacementMatchEntry = ({
       Number(storedTotal) === (total ?? 0)
     )
   }
+  if (field.toUpperCase() === "UFID") {
+    return (
+      tags.musicBrainzRecordingId !== undefined &&
+      typeof value === "object" &&
+      value !== null &&
+      "owner_identifier" in value &&
+      value.owner_identifier === "http://musicbrainz.org" &&
+      "identifier" in value &&
+      value.identifier instanceof Uint8Array &&
+      new TextDecoder().decode(value.identifier) ===
+        tags.musicBrainzRecordingId
+    )
+  }
   const canonicalField = getCanonicalField(field)
   const replacement =
     canonicalField === undefined
