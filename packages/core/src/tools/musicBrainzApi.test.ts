@@ -169,6 +169,7 @@ describe(mapMusicBrainzRelease.name, () => {
                 artistId: "artist-1",
                 joinPhrase: "",
                 name: "Miles Dewey Davis III",
+                creditedName: "Miles Davis Quintet",
               },
             ],
             lengthMilliseconds: 545_000,
@@ -182,6 +183,7 @@ describe(mapMusicBrainzRelease.name, () => {
                 artistId: "artist-1",
                 joinPhrase: "",
                 name: "Miles Dewey Davis III",
+                creditedName: "Miles Davis Quintet",
               },
             ],
             lengthMilliseconds: 586_000,
@@ -585,4 +587,50 @@ describe(getMusicBrainzRelease.name, () => {
     expect(url).toContain("fmt=json")
     expect(release.title).toBe("Kind of Blue")
   })
+})
+
+// The release credit and the canonical entity name are separate facts.
+test("retains credited names alongside standardized artist names", () => {
+  const release = mapMusicBrainzRelease({
+    rawRelease: singleArtistRelease,
+  })
+  expect(release.artistCredit[0]).toMatchObject({
+    creditedName: "Miles Davis Quintet",
+  })
+})
+
+test("missing printed credits retain resolved artist-name fallback and punctuation conversion applies to credits", () => {
+  const release = mapMusicBrainzRelease({
+    rawRelease: {
+      ...singleArtistRelease,
+      "artist-credit": [
+        {
+          artist:
+            singleArtistRelease["artist-credit"]?.[0]
+              .artist,
+        },
+      ],
+    },
+  })
+  expect(
+    release.artistCredit[0].creditedName,
+  ).toBeUndefined()
+  expect(release.artistCredit[0].name).toBe(
+    "Miles Dewey Davis III",
+  )
+  const converted = mapMusicBrainzRelease({
+    isPunctuationConverted: true,
+    rawRelease: {
+      ...singleArtistRelease,
+      "artist-credit": [
+        {
+          name: "Stage—Name",
+          artist: { id: "artist-one", name: "Canonical" },
+        },
+      ],
+    },
+  })
+  expect(converted.artistCredit[0].creditedName).toBe(
+    convertPunctuation("Stage—Name"),
+  )
 })

@@ -8,6 +8,7 @@ import {
 } from "@hono/zod-openapi"
 import { getChangedTagFields } from "@mux-magic/core/src/app-commands/writeAudioTags.js"
 import type { AudioTags } from "@mux-magic/core/src/music/tags/audioTagFields.js"
+import { getTagRemovalFields } from "@mux-magic/core/src/music/tags/audioTagRemoval.js"
 import { readAudioTags } from "@mux-magic/core/src/music/tags/readAudioTags.js"
 import { writeAudioTags } from "@mux-magic/core/src/music/tags/writeAudioTags.js"
 import { submitAcoustIdFingerprints } from "@mux-magic/core/src/tools/acoustIdSubmit.js"
@@ -114,10 +115,21 @@ musicRoutes.openapi(
       const tags = toAudioTags(body.tags)
       const { tags: currentTags } =
         await readAudioTags(filePath)
+      const removalOptions = {
+        fieldsToRemove: body.fieldsToRemove,
+        isAllTagsCleared: body.isAllTagsCleared,
+        isEmbeddedPicturesCleared:
+          body.isEmbeddedPicturesCleared,
+      }
+      const removedFields = await getTagRemovalFields({
+        filePath,
+        tags,
+        ...removalOptions,
+      })
       const changedFields = getChangedTagFields({
         currentTags,
         tags,
-      })
+      }).concat(removedFields)
       // A file already carrying these values is not rewritten. Re-opening
       // the table and pressing Apply again must not touch the file, and
       // must not report a change that did not happen.
@@ -125,6 +137,7 @@ musicRoutes.openapi(
         await writeAudioTags({
           filePath,
           isTimestampPreserved: body.isTimestampPreserved,
+          ...removalOptions,
           tags,
         })
       }

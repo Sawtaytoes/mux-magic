@@ -70,35 +70,59 @@ const flattenNativeTags = (
     )
     .reduce(
       (accumulated, nativeTag) =>
-        accumulated.has(nativeTag.id.toLowerCase())
-          ? accumulated
-          : accumulated.set(
-              nativeTag.id.toLowerCase(),
-              nativeTag.value as string,
-            ),
-      new Map<string, string>(),
+        accumulated.set(
+          nativeTag.id.toLowerCase(),
+          (
+            accumulated.get(nativeTag.id.toLowerCase()) ??
+            []
+          ).concat(nativeTag.value as string),
+        ),
+      new Map<string, string[]>(),
     )
 
 const readNativeField = ({
   flattenedNativeTags,
   nativeKeys,
 }: {
-  flattenedNativeTags: Map<string, string>
+  flattenedNativeTags: Map<string, string[]>
   nativeKeys: readonly string[]
 }) =>
   nativeKeys.reduce<string | undefined>(
+    (found, nativeKey) =>
+      found ??
+      flattenedNativeTags
+        .get(nativeKey.toLowerCase())
+        ?.at(0),
+    undefined,
+  )
+
+const readNativeValues = ({
+  flattenedNativeTags,
+  nativeKeys,
+}: {
+  flattenedNativeTags: Map<string, string[]>
+  nativeKeys: readonly string[]
+}) =>
+  nativeKeys.reduce<string[] | undefined>(
     (found, nativeKey) =>
       found ??
       flattenedNativeTags.get(nativeKey.toLowerCase()),
     undefined,
   )
 
+const readArtistIds = (values: string[] | undefined) =>
+  values === undefined || values.length === 0
+    ? undefined
+    : values.length === 1
+      ? values[0]
+      : values
+
 const buildTagsFromFlattenedNativeTags = ({
   commonTags,
   flattenedNativeTags,
 }: {
   commonTags: IAudioMetadata["common"]
-  flattenedNativeTags: Map<string, string>
+  flattenedNativeTags: Map<string, string[]>
 }): AudioTags => ({
   acoustIdFingerprint:
     emptyToUndefined(commonTags.acoustid_fingerprint) ??
@@ -131,23 +155,22 @@ const buildTagsFromFlattenedNativeTags = ({
       ? undefined
       : commonTags.genre,
   isCompilation: commonTags.compilation,
-  musicBrainzAlbumArtistId:
-    emptyToUndefined(
-      commonTags.musicbrainz_albumartistid?.[0],
-    ) ??
-    readNativeField({
-      flattenedNativeTags,
-      nativeKeys:
-        NATIVE_KEYS_BY_FIELD.musicBrainzAlbumArtistId,
-    }),
-  musicBrainzArtistId:
-    emptyToUndefined(
-      commonTags.musicbrainz_artistid?.[0],
-    ) ??
-    readNativeField({
-      flattenedNativeTags,
-      nativeKeys: NATIVE_KEYS_BY_FIELD.musicBrainzArtistId,
-    }),
+  musicBrainzAlbumArtistId: readArtistIds(
+    commonTags.musicbrainz_albumartistid ??
+      readNativeValues({
+        flattenedNativeTags,
+        nativeKeys:
+          NATIVE_KEYS_BY_FIELD.musicBrainzAlbumArtistId,
+      }),
+  ),
+  musicBrainzArtistId: readArtistIds(
+    commonTags.musicbrainz_artistid ??
+      readNativeValues({
+        flattenedNativeTags,
+        nativeKeys:
+          NATIVE_KEYS_BY_FIELD.musicBrainzArtistId,
+      }),
+  ),
   musicBrainzRecordingId:
     emptyToUndefined(commonTags.musicbrainz_recordingid) ??
     readNativeField({

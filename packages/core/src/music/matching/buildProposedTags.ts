@@ -1,5 +1,4 @@
 import {
-  joinArtistCredit,
   type MusicBrainzArtistCreditPart,
   type MusicBrainzGenre,
   type MusicBrainzRelease,
@@ -14,8 +13,8 @@ import type { ReleaseTrackForMatching } from "./matchReleaseTracksToFiles.js"
 // does `writeAudioTags` see it.
 //
 // `docs/picard-parity.md` §5 is the specification. The settings that shape
-// this function are `standardize_artists=true` (so the release's artist
-// credit wins over the credited-as name), `use_genres=true` with
+// this function preserve the release and track credited names. Provider
+// lookup retains standardized names separately. `use_genres=true` with
 // `max_genres=5` / `min_genre_usage=90`, and `join_genres` empty — genres
 // stay a multi-value tag, never one joined string.
 
@@ -33,9 +32,29 @@ const isCompilationRelease = (
       COMPILATION_SECONDARY_TYPE,
   )
 
-const getFirstArtistId = (
+const getArtistIds = (
   artistCredit: MusicBrainzArtistCreditPart[],
-) => artistCredit.at(0)?.artistId
+) => {
+  const artistIds = Array.from(
+    new Set(
+      artistCredit
+        .map((part) => part.artistId)
+        .filter(Boolean),
+    ),
+  )
+  return artistIds.length > 1 ? artistIds : artistIds.at(0)
+}
+
+const joinArtistCredit = (
+  artistCredit: MusicBrainzArtistCreditPart[],
+) =>
+  artistCredit
+    .map(
+      (part) =>
+        `${part.creditedName || part.name}${part.joinPhrase}`,
+    )
+    .join("")
+    .trim()
 
 // The track's own credit when it has one, the release's otherwise. On a
 // single-artist album every track repeats the release credit, and on a
@@ -89,14 +108,14 @@ export const buildProposedTags = ({
     }),
   ),
   isCompilation: isCompilationRelease(release),
-  musicBrainzAlbumArtistId: getFirstArtistId(
+  musicBrainzAlbumArtistId: getArtistIds(
     release.artistCredit,
   ),
   musicBrainzArtistId:
     trackArtistCredit !== undefined &&
     trackArtistCredit.length > 0
-      ? getFirstArtistId(trackArtistCredit)
-      : getFirstArtistId(release.artistCredit),
+      ? getArtistIds(trackArtistCredit)
+      : getArtistIds(release.artistCredit),
   musicBrainzRecordingId: track.recordingId,
   musicBrainzReleaseGroupId: undefinedWhenEmpty(
     release.releaseGroupId,

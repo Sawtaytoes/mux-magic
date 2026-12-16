@@ -13,8 +13,8 @@ export type AudioTags = {
   comment?: string
   musicBrainzReleaseId?: string
   musicBrainzRecordingId?: string
-  musicBrainzArtistId?: string
-  musicBrainzAlbumArtistId?: string
+  musicBrainzArtistId?: string | string[]
+  musicBrainzAlbumArtistId?: string | string[]
   musicBrainzReleaseGroupId?: string
   acoustIdFingerprint?: string
   acoustIdId?: string
@@ -60,6 +60,8 @@ export const AUDIO_TAG_FIELDS = [
 
 export const MULTI_VALUE_AUDIO_TAG_FIELDS = [
   "genres",
+  "musicBrainzArtistId",
+  "musicBrainzAlbumArtistId",
 ] as const satisfies readonly AudioTagField[]
 
 export const NUMERIC_AUDIO_TAG_FIELDS = [

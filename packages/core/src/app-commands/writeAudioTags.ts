@@ -14,8 +14,11 @@ import {
   of,
   toArray,
 } from "rxjs"
-
 import type { AudioTags } from "../music/tags/audioTagFields.js"
+import {
+  type AudioTagRemovalOptions,
+  getTagRemovalFields,
+} from "../music/tags/audioTagRemoval.js"
 import { diffAudioTags } from "../music/tags/diffAudioTags.js"
 import { readAudioTags } from "../music/tags/readAudioTags.js"
 import { writeAudioTags as writeTagsToFile } from "../music/tags/writeAudioTags.js"
@@ -67,7 +70,7 @@ export type WriteAudioTagsRecord =
   | WriteAudioTagsUnchangedRecord
   | WriteAudioTagsFailedRecord
 
-export type WriteAudioTagsProps = {
+export type WriteAudioTagsProps = AudioTagRemovalOptions & {
   isDryRun?: boolean
   isRecursive?: boolean
   isTimestampPreserved?: boolean
@@ -85,7 +88,7 @@ export const getChangedTagFields = ({
 }: {
   currentTags: AudioTags
   tags: AudioTags
-}) =>
+}): string[] =>
   diffAudioTags({ currentTags, proposedTags: tags })
     .filter(
       (difference) =>
@@ -104,7 +107,8 @@ const commitOneFile = ({
   isDryRun,
   isTimestampPreserved,
   tags,
-}: {
+  ...removalOptions
+}: AudioTagRemovalOptions & {
   changedFields: string[]
   filePath: string
   filename: string
@@ -131,6 +135,7 @@ const commitOneFile = ({
             filePath,
             isTimestampPreserved,
             tags,
+            ...removalOptions,
           }),
         ).pipe(
           map(
@@ -150,7 +155,8 @@ const writeOneFile = ({
   isDryRun,
   isTimestampPreserved,
   tags,
-}: {
+  ...removalOptions
+}: AudioTagRemovalOptions & {
   filePath: string
   filename: string
   isDryRun: boolean
@@ -159,17 +165,28 @@ const writeOneFile = ({
 }) =>
   from(readAudioTags(filePath)).pipe(
     concatMap(({ tags: currentTags }) =>
-      commitOneFile({
-        changedFields: getChangedTagFields({
-          currentTags,
+      from(
+        getTagRemovalFields({
+          filePath,
           tags,
+          ...removalOptions,
         }),
-        filePath,
-        filename,
-        isDryRun,
-        isTimestampPreserved,
-        tags,
-      }),
+      ).pipe(
+        concatMap((removedFields) =>
+          commitOneFile({
+            changedFields: getChangedTagFields({
+              currentTags,
+              tags,
+            }).concat(removedFields),
+            filePath,
+            filename,
+            isDryRun,
+            isTimestampPreserved,
+            tags,
+            ...removalOptions,
+          }),
+        ),
+      ),
     ),
     // One unwritable file does not fail the batch. The row carries the
     // reason so the results panel can show which file and why.
@@ -210,6 +227,7 @@ export const writeAudioTags = ({
   recursiveDepth = 1,
   sourcePath,
   tags,
+  ...removalOptions
 }: WriteAudioTagsProps) =>
   getFilesAtDepth({
     depth: isRecursive ? recursiveDepth : 0,
@@ -225,6 +243,7 @@ export const writeAudioTags = ({
         isDryRun,
         isTimestampPreserved,
         tags,
+        ...removalOptions,
       }),
     ),
     toArray(),
