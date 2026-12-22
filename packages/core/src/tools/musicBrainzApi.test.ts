@@ -562,7 +562,7 @@ describe(searchMusicBrainzReleases.name, () => {
             name: "川井憲次",
           },
         ],
-        id: "c648af35-5829-451c-b3d2-70df70dda5d3",
+        id: "11111111-2222-3333-4444-555555555555",
         title: "Fate/stay night A.OST",
       },
     ],
@@ -774,8 +774,7 @@ describe(getMusicBrainzRelease.name, () => {
 
   // MusicBrainz attaches `aliases` to the artists in an artist credit only
   // when the lookup asks for them, so this stub answers the way the live
-  // service does. Shape taken from a live lookup of the Fate/stay night
-  // A.OST release (c648af35-5829-451c-b3d2-70df70dda5d3).
+  // service does. The shape is taken from a live release lookup.
   test("asks for aliases so translate_artist_names turns the native name into the English alias", async () => {
     const nativeOnlyArtist = {
       id: "c50e52e1-01f4-494d-b1ef-376fe3581d90",
