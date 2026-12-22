@@ -6,6 +6,7 @@ import type {
 import {
   buildFlacTrackToPcmFfmpegArgs,
   buildReplaceFlacMkvMergeArgs,
+  getPcmCodecName,
   selectFlacTracks,
 } from "./replaceFlacWithPcmAudioArgs.js"
 
@@ -118,6 +119,29 @@ describe(selectFlacTracks.name, () => {
   })
 })
 
+describe(getPcmCodecName.name, () => {
+  test.each([
+    ["8", "pcm_s16le"],
+    ["16", "pcm_s16le"],
+    ["20", "pcm_s24le"],
+    ["24", "pcm_s24le"],
+    ["32", "pcm_s32le"],
+  ])("keeps every bit of a %s-bit track as %s", (bitDepth, codecName) => {
+    expect(getPcmCodecName(bitDepth)).toBe(codecName)
+  })
+
+  test.each([
+    "",
+    "0",
+    "33",
+    "24 / 24",
+  ])('refuses a bit depth of "%s"', (bitDepth) => {
+    expect(() => getPcmCodecName(bitDepth)).toThrow(
+      `No PCM format holds a bit depth of "${bitDepth}".`,
+    )
+  })
+})
+
 describe(buildFlacTrackToPcmFfmpegArgs.name, () => {
   test("converts one audio track only, keeping its timestamps", () => {
     expect(
@@ -136,6 +160,15 @@ describe(buildFlacTrackToPcmFfmpegArgs.name, () => {
       "-map_metadata",
       "-1",
     ])
+  })
+
+  test("asks for 24-bit PCM for a 20-bit track, because ffmpeg has no 20-bit PCM", () => {
+    expect(
+      buildFlacTrackToPcmFfmpegArgs({
+        audioTrackIndex: 0,
+        bitDepth: "20",
+      }),
+    ).toContain("pcm_s24le")
   })
 })
 

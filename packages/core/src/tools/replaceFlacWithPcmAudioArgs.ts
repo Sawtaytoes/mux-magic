@@ -72,7 +72,29 @@ export const selectFlacTracks = ({
   })
 }
 
-// Writes one FLAC track as PCM, at the same bit depth, into a file of
+// The bit depths of the ffmpeg PCM encoders a FLAC track can need.
+const pcmBitDepths = [16, 24, 32]
+
+// FLAC stores any bit depth from 4 to 32, and PCM does not: ffmpeg has no
+// `pcm_s20le`. Picks the smallest PCM format that holds every bit.
+export const getPcmCodecName = (bitDepth: string) => {
+  const pcmBitDepth = /^[1-9]\d*$/u.test(bitDepth)
+    ? pcmBitDepths.find(
+        (candidateBitDepth) =>
+          candidateBitDepth >= Number(bitDepth),
+      )
+    : undefined
+
+  if (pcmBitDepth === undefined) {
+    throw new Error(
+      `No PCM format holds a bit depth of "${bitDepth}".`,
+    )
+  }
+
+  return `pcm_s${pcmBitDepth}le`
+}
+
+// Writes one FLAC track as PCM, with every bit kept, into a file of
 // its own. `-copyts` keeps the track's own start time; without it,
 // ffmpeg shifts the standalone file to the input's start time and the
 // muxed track plays early (8 ms on a test file). Chapters and tags stay
@@ -85,7 +107,7 @@ export const buildFlacTrackToPcmFfmpegArgs = ({
   "-map",
   `0:a:${audioTrackIndex}`,
   "-c:a",
-  `pcm_s${bitDepth}le`,
+  getPcmCodecName(bitDepth),
   "-map_chapters",
   "-1",
   "-map_metadata",
