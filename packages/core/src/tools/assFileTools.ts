@@ -106,63 +106,40 @@ const finalizeSection = (
   }
 }
 
-type AssParseState = {
-  sections: AssSection[]
-  currentSectionName: string | null
-  currentSectionLines: string[]
+type AssSectionStart = {
+  lineIndex: number
+  sectionName: string
 }
 
+// Find the section headers first, then slice each section once. Growing an
+// array for each line copies all earlier lines: a script of 40,000 lines took
+// 9 seconds, and the server answered no other request during that time.
 export const parseAssFile = (content: string): AssFile => {
   const lines = content.replace(/^\uFEFF/, "").split("\n")
 
-  const finalState = lines.reduce<AssParseState>(
-    (state, line) => {
+  const sectionStarts = lines.flatMap(
+    (line, lineIndex): AssSectionStart[] => {
       const sectionMatch = line
         .trimEnd()
         .match(/^\[(.+)\]$/)
-      if (sectionMatch) {
-        return {
-          sections:
-            state.currentSectionName !== null
-              ? state.sections.concat(
-                  finalizeSection(
-                    state.currentSectionName,
-                    state.currentSectionLines,
-                  ),
-                )
-              : state.sections,
-          currentSectionName: sectionMatch[1],
-          currentSectionLines: [],
-        }
-      }
-      if (state.currentSectionName !== null) {
-        return {
-          sections: state.sections,
-          currentSectionName: state.currentSectionName,
-          currentSectionLines:
-            state.currentSectionLines.concat(line),
-        }
-      }
-      return state
-    },
-    {
-      sections: [],
-      currentSectionName: null,
-      currentSectionLines: [],
+      return sectionMatch
+        ? [{ lineIndex, sectionName: sectionMatch[1] }]
+        : []
     },
   )
 
-  const sections =
-    finalState.currentSectionName !== null
-      ? finalState.sections.concat(
-          finalizeSection(
-            finalState.currentSectionName,
-            finalState.currentSectionLines,
+  return {
+    sections: sectionStarts.map(
+      ({ lineIndex, sectionName }, sectionIndex) =>
+        finalizeSection(
+          sectionName,
+          lines.slice(
+            lineIndex + 1,
+            sectionStarts[sectionIndex + 1]?.lineIndex,
           ),
-        )
-      : finalState.sections
-
-  return { sections }
+        ),
+    ),
+  }
 }
 
 export const serializeAssFile = (
