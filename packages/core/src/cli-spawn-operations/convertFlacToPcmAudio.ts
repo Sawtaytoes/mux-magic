@@ -3,6 +3,7 @@ import { addFolderNameBeforeFilename } from "@mux-magic/tools"
 import { concatMap, from, map, of } from "rxjs"
 import { mkdir } from "../tools/guardedFileWrites.js"
 import { AUDIO_CONVERTED_FOLDER_NAME } from "../tools/outputFolderNames.js"
+import { getPcmCodecName } from "../tools/replaceFlacWithPcmAudioArgs.js"
 import { runFfmpeg } from "./runFfmpeg.js"
 
 export const convertedPath = AUDIO_CONVERTED_FOLDER_NAME
@@ -57,7 +58,7 @@ export const convertFlacToPcmAudio = ({
           ...audioTrackInfos.flatMap(
             ({ audioTrackIndex, bitDepth }) => [
               `-c:a:${audioTrackIndex}`,
-              `pcm_s${bitDepth}le`,
+              getPcmCodecName(bitDepth),
             ],
           ),
         ],
