@@ -262,8 +262,17 @@ describe(matchMusicBrainzRelease.name, () => {
       }),
     )
 
-    // One search plus one full release fetch, and nothing more.
-    expect(cachedFetch).toHaveBeenCalledTimes(2)
+    // One search, one batched artist-alias request for the search
+    // results, and one full release fetch, and nothing more.
+    expect(
+      cachedFetch.mock.calls.map(([url]) =>
+        new URL(url).pathname.replace("/ws/2/", ""),
+      ),
+    ).toEqual([
+      "release",
+      "artist",
+      `release/${RELEASE_ID}`,
+    ])
   })
 
   test("a selected release id skips search and fetches that release directly", async () => {

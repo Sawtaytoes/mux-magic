@@ -1,5 +1,15 @@
-import { logAndRethrowPipelineError } from "@mux-magic/tools"
-import { from, map, type Observable } from "rxjs"
+import {
+  logAndRethrowPipelineError,
+  logWarning,
+} from "@mux-magic/tools"
+import {
+  catchError,
+  concatMap,
+  from,
+  map,
+  type Observable,
+  of,
+} from "rxjs"
 
 // The contract `packages/core/src/provider-cache/cachedFetch.ts` exposes.
 // Declared here (rather than imported) so this module and its tests stand on
@@ -26,6 +36,15 @@ export const MUSICBRAINZ_FETCH_TIMEOUT_MILLISECONDS = 15_000
 // `release_ars` + `track_ars` are both true in the owner's Picard config, which
 // is `artist-rels` + `recording-rels` on the web service. Soundtracks carry
 // their performer / composer / arranger credits in those relationships.
+//
+// `aliases` is what makes `translate_artist_names` work, and Picard asks for
+// it for the same reason. Without it the artist objects in every artist
+// credit come back with no `aliases` array, so `resolveArtistName` always
+// falls back to the native name ("川井憲次" instead of "Kenji Kawai"). It
+// fills the release-level and track-level credits; MusicBrainz leaves the
+// recording-level credits alias-less, which is why `mapTrack` reads the
+// track's credit first. The release SEARCH endpoint ignores `inc` and never
+// returns aliases; `searchMusicBrainzReleases` fetches them separately.
 export const MUSICBRAINZ_RELEASE_INCLUDES = [
   "recordings",
   "artist-credits",
@@ -36,6 +55,7 @@ export const MUSICBRAINZ_RELEASE_INCLUDES = [
   "recording-rels",
   "genres",
   "tags",
+  "aliases",
 ]
 
 export const DEFAULT_ARTIST_NAME_LOCALE = "en"
@@ -670,6 +690,163 @@ export const buildReleaseSearchQuery = ({
 const parseJsonBody = <ParsedBody>(body: string) =>
   JSON.parse(body) as ParsedBody
 
+// The release search endpoint ignores `inc`, so its artist credits carry no
+// aliases and `translate_artist_names` would show "川井憲次" in the search
+// list and rank against it. One artist search by ID (`arid:a OR arid:b`)
+// returns every artist's aliases at once, so a search costs one more
+// request, not one per artist. MusicBrainz caps a search page at 100.
+export const MUSICBRAINZ_ARTIST_ALIAS_BATCH_LIMIT = 100
+
+const getRawReleaseArtistCredits = (
+  rawRelease: MusicBrainzRawRelease,
+) =>
+  (rawRelease["artist-credit"] ?? []).concat(
+    (rawRelease.media ?? []).flatMap((rawMedium) =>
+      (rawMedium.tracks ?? []).flatMap(
+        (rawTrack) => rawTrack["artist-credit"] ?? [],
+      ),
+    ),
+  )
+
+const getAliaslessArtistIds = (
+  rawReleases: MusicBrainzRawRelease[],
+) =>
+  Array.from(
+    new Set(
+      rawReleases
+        .flatMap(getRawReleaseArtistCredits)
+        .filter(
+          (rawCredit) =>
+            rawCredit.artist?.aliases === undefined,
+        )
+        .map((rawCredit) => rawCredit.artist?.id ?? "")
+        .filter((artistId) => artistId.length > 0),
+    ),
+  )
+    .toSorted()
+    .slice(0, MUSICBRAINZ_ARTIST_ALIAS_BATCH_LIMIT)
+
+export const buildArtistAliasSearchUrl = (
+  artistIds: string[],
+) =>
+  `${MUSICBRAINZ_BASE_URL}/artist?query=${encodeURIComponent(
+    artistIds
+      .map(
+        (artistId) => `arid:${escapeLuceneValue(artistId)}`,
+      )
+      .join(" OR "),
+  )}&limit=${MUSICBRAINZ_ARTIST_ALIAS_BATCH_LIMIT}&fmt=json`
+
+const withArtistAliases = ({
+  aliasesByArtistId,
+  rawCredits,
+}: {
+  aliasesByArtistId: Map<string, MusicBrainzRawAlias[]>
+  rawCredits: MusicBrainzRawArtistCredit[] | undefined
+}) =>
+  rawCredits?.map((rawCredit) =>
+    rawCredit.artist?.aliases === undefined &&
+    aliasesByArtistId.has(rawCredit.artist?.id ?? "")
+      ? {
+          ...rawCredit,
+          artist: {
+            ...rawCredit.artist,
+            aliases: aliasesByArtistId.get(
+              rawCredit.artist?.id ?? "",
+            ),
+          },
+        }
+      : rawCredit,
+  )
+
+const mergeArtistAliases = ({
+  aliasesByArtistId,
+  rawReleases,
+}: {
+  aliasesByArtistId: Map<string, MusicBrainzRawAlias[]>
+  rawReleases: MusicBrainzRawRelease[]
+}) =>
+  rawReleases.map((rawRelease) => ({
+    ...rawRelease,
+    "artist-credit": withArtistAliases({
+      aliasesByArtistId,
+      rawCredits: rawRelease["artist-credit"],
+    }),
+    media: rawRelease.media?.map((rawMedium) => ({
+      ...rawMedium,
+      tracks: rawMedium.tracks?.map((rawTrack) => ({
+        ...rawTrack,
+        "artist-credit": withArtistAliases({
+          aliasesByArtistId,
+          rawCredits: rawTrack["artist-credit"],
+        }),
+      })),
+    })),
+  }))
+
+const fetchArtistAliases = ({
+  artistIds,
+  cachedFetch,
+}: {
+  artistIds: string[]
+  cachedFetch: CachedFetch
+}) =>
+  from(
+    cachedFetch(buildArtistAliasSearchUrl(artistIds)),
+  ).pipe(
+    map(
+      ({ body }) =>
+        new Map(
+          (
+            parseJsonBody<{
+              artists?: MusicBrainzRawArtist[]
+            }>(body).artists ?? []
+          )
+            .filter(
+              (rawArtist) =>
+                typeof rawArtist.id === "string" &&
+                artistIds.includes(rawArtist.id),
+            )
+            .map((rawArtist) => [
+              rawArtist.id ?? "",
+              rawArtist.aliases ?? [],
+            ]),
+        ),
+    ),
+  )
+
+// The aliases only change how a name reads, so a failed alias request is not
+// allowed to fail the search: the results keep their native names, and the
+// failure is logged.
+const attachArtistAliases = ({
+  cachedFetch,
+  rawReleases,
+}: {
+  cachedFetch: CachedFetch
+  rawReleases: MusicBrainzRawRelease[]
+}): Observable<MusicBrainzRawRelease[]> =>
+  ((artistIds: string[]) =>
+    artistIds.length === 0
+      ? of(rawReleases)
+      : fetchArtistAliases({ artistIds, cachedFetch }).pipe(
+          map((aliasesByArtistId) =>
+            mergeArtistAliases({
+              aliasesByArtistId,
+              rawReleases,
+            }),
+          ),
+          catchError((error: unknown) => {
+            logWarning(
+              "MusicBrainz artist aliases",
+              "The alias request failed, so the search results keep their native artist names.",
+              error instanceof Error
+                ? error.message
+                : String(error),
+            )
+            return of(rawReleases)
+          }),
+        ))(getAliaslessArtistIds(rawReleases))
+
 export const searchMusicBrainzReleases = ({
   albumName,
   artistName,
@@ -702,11 +879,18 @@ export const searchMusicBrainzReleases = ({
       )}&limit=${queryLimit}&fmt=json`,
     ),
   ).pipe(
-    map(({ body }) =>
-      (
+    map(
+      ({ body }) =>
         parseJsonBody<MusicBrainzRawReleaseSearch>(body)
-          .releases ?? []
-      ).map((rawRelease) =>
+          .releases ?? [],
+    ),
+    concatMap((rawReleases) =>
+      isArtistNameTranslated
+        ? attachArtistAliases({ cachedFetch, rawReleases })
+        : of(rawReleases),
+    ),
+    map((rawReleases) =>
+      rawReleases.map((rawRelease) =>
         mapMusicBrainzRelease({
           artistNameLocale,
           isArtistNameStandardized,
