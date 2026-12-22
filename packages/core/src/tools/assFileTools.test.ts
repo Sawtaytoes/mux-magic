@@ -239,6 +239,71 @@ describe("parseAssFile", () => {
   })
 })
 
+describe("parseAssFile — section boundaries", () => {
+  test("ignores lines before the first section, and keeps empty, repeated, and last sections apart", () => {
+    const assFile = parseAssFile(
+      [
+        "a stray line",
+        "[Fonts]",
+        "[Fonts]",
+        "fontname: a.ttf",
+        "",
+        "[Graphics]\r",
+        "last line without a line end",
+      ].join("\n"),
+    )
+
+    expect(assFile.sections).toEqual([
+      {
+        sectionName: "Fonts",
+        sectionType: "raw",
+        lines: [],
+      },
+      {
+        sectionName: "Fonts",
+        sectionType: "raw",
+        lines: ["fontname: a.ttf"],
+      },
+      {
+        sectionName: "Graphics",
+        sectionType: "raw",
+        lines: ["last line without a line end"],
+      },
+    ])
+  })
+
+  test("returns no sections for a text without a section header", () => {
+    expect(parseAssFile("").sections).toEqual([])
+    expect(parseAssFile("Dialogue: a\n").sections).toEqual(
+      [],
+    )
+  })
+
+  // Copying the earlier lines for each new line made a script of this size
+  // run far past the time limit of a test.
+  test("reads a typeset script of 200,000 lines", () => {
+    const eventCount = 200_000
+    const assFile = parseAssFile(
+      [
+        "[Events]",
+        "Format: Layer, Text",
+        ...Array.from(
+          { length: eventCount },
+          (_, index) => `Dialogue: 0,line ${index}`,
+        ),
+      ].join("\n"),
+    )
+
+    const [events] = assFile.sections
+    expect(events.sectionType).toBe("formatted")
+    if (events.sectionType !== "formatted") return
+    expect(events.entries).toHaveLength(eventCount)
+    expect(events.entries.at(-1)?.fields.Text).toBe(
+      `line ${eventCount - 1}`,
+    )
+  })
+})
+
 describe("applyAssRules — setScriptInfo", () => {
   test("changes YCbCr Matrix: TV.601 to TV.709", () => {
     const input = SAMPLE_1.replace(
