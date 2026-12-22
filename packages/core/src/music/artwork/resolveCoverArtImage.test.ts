@@ -238,7 +238,7 @@ test("does not call the archive when there is no id to look up", async () => {
 })
 
 const MUSICBRAINZ_RELEASE_URL =
-  "https://musicbrainz.org/ws/2/release/release-1?inc=recordings+artist-credits+labels+release-groups+media+artist-rels+recording-rels+genres+tags&fmt=json"
+  "https://musicbrainz.org/ws/2/release/release-1?inc=recordings+artist-credits+labels+release-groups+media+artist-rels+recording-rels+genres+tags+aliases&fmt=json"
 
 const DISCOGS_BARCODE_SEARCH_URL =
   "https://api.discogs.com/database/search?barcode=724381059029&per_page=50&type=release"

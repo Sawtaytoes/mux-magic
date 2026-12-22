@@ -293,6 +293,41 @@ const applyArtistIds = ({
   }
 }
 
+// Vorbis comments have two spellings of each total. taglib writes only
+// `TRACKTOTAL` / `DISCTOTAL`, but XLD and other rippers write `TOTALTRACKS` /
+// `TOTALDISCS` as well, and the reader (music-metadata) reads both and lets
+// the second spelling win. A write that left it behind never settled: the
+// file kept showing the old total, and every dry run proposed the change
+// again. So a second spelling already on the file gets the same value, and a
+// zero clears it as it clears the first. A file without one does not gain
+// one.
+const XIPH_TOTAL_ALIASES = [
+  { aliasFieldName: "TOTALTRACKS", tagName: "totalTracks" },
+  { aliasFieldName: "TOTALDISCS", tagName: "totalDiscs" },
+] as const
+
+const applyXiphTotalAliases = ({
+  tag,
+  tags,
+}: {
+  tag: Tag
+  tags: AudioTags
+}) => {
+  if (tag instanceof XiphComment) {
+    XIPH_TOTAL_ALIASES.forEach(
+      ({ aliasFieldName, tagName }) => {
+        const value = tags[tagName]
+        if (
+          value !== undefined &&
+          tag.getField(aliasFieldName).length > 0
+        ) {
+          tag.setFieldAsUint(aliasFieldName, value)
+        }
+      },
+    )
+  }
+}
+
 const applyAudioTags = ({
   tag,
   tags,
@@ -360,6 +395,8 @@ const applyAudioTags = ({
     },
     value: tags.totalDiscs,
   })
+
+  applyXiphTotalAliases({ tag, tags })
 
   applyDateField({ tag, value: tags.date })
 
