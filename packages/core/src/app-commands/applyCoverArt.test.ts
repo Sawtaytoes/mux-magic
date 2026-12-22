@@ -350,7 +350,7 @@ test.skipIf(isFfmpegMissing)(
     const result = await firstValueFrom(
       applyCoverArt({
         cachedFetch: buildRoutedCachedFetch({
-          "https://musicbrainz.org/ws/2/release/release-9?inc=recordings+artist-credits+labels+release-groups+media+artist-rels+recording-rels+genres+tags&fmt=json":
+          "https://musicbrainz.org/ws/2/release/release-9?inc=recordings+artist-credits+labels+release-groups+media+artist-rels+recording-rels+genres+tags+aliases&fmt=json":
             JSON.stringify({
               barcode: "724381059029",
               id: "release-9",

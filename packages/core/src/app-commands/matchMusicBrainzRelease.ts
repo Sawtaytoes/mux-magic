@@ -41,10 +41,11 @@ import {
 // split is deliberate — `docs/picard-parity.md` §7.6 records that a blind
 // CLI run was rejected, and the tag difference view is the reason.
 //
-// Two round trips per cluster, and no more than that on purpose.
-// MusicBrainz allows one request per second and blocks the address that
-// exceeds it, so the search result (which carries no track list) ranks the
-// candidates and only the top few are fetched in full.
+// Two stages per cluster, and no more than that on purpose. MusicBrainz
+// allows one request per second and blocks the address that exceeds it, so
+// the search result (which carries no track list) ranks the candidates and
+// only the top few are fetched in full. The search stage is two requests:
+// the search itself, and one batched request for the artists' aliases.
 
 // How many ranked releases are fetched in full and offered per row. Picard
 // shows a comparable shortlist in its manual release search. Five is enough

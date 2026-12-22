@@ -1,7 +1,11 @@
 import { mkdtemp, rm, stat, utimes } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { File, TagTypes } from "node-taglib-sharp"
+import {
+  File,
+  TagTypes,
+  type XiphComment,
+} from "node-taglib-sharp"
 import { afterAll, expect, test, vi } from "vitest"
 import {
   type AudioFixtureFormat,
@@ -478,3 +482,149 @@ roundTripFormats.forEach((format) => {
     },
   )
 })
+
+// XLD and other rippers write both Vorbis spellings of each total
+// (`DISCTOTAL` and `TOTALDISCS`). taglib writes only the first one, and the
+// reader lets the second win, so a write that left it behind never settled.
+const setRawXiphFields = ({
+  fields,
+  filePath,
+}: {
+  fields: Record<string, string>
+  filePath: string
+}) => {
+  const audioFile = File.createFromPath(filePath)
+  const xiphTag = audioFile.getTag(
+    TagTypes.Xiph,
+    true,
+  ) as XiphComment
+  Object.entries(fields).forEach(([fieldName, value]) => {
+    xiphTag.setFieldAsStrings(fieldName, value)
+  })
+  audioFile.save()
+  audioFile.dispose()
+}
+
+const readRawXiphFields = ({
+  fieldNames,
+  filePath,
+}: {
+  fieldNames: string[]
+  filePath: string
+}) => {
+  const audioFile = File.createFromPath(filePath)
+  const xiphTag = audioFile.getTag(
+    TagTypes.Xiph,
+    false,
+  ) as XiphComment
+  const fields = Object.fromEntries(
+    fieldNames.map((fieldName) => [
+      fieldName,
+      xiphTag.getField(fieldName),
+    ]),
+  )
+  audioFile.dispose()
+  return fields
+}
+
+test.skipIf(isFfmpegMissing)(
+  "writes the total into both Vorbis spellings a FLAC already carries, so the write settles",
+  async () => {
+    const filePath = await createFixture({
+      fileName: "total-aliases.flac",
+      format: "flac",
+    })
+    setRawXiphFields({
+      fields: {
+        DISCTOTAL: "1",
+        TOTALDISCS: "1",
+        TOTALTRACKS: "5",
+        TRACKTOTAL: "5",
+      },
+      filePath,
+    })
+
+    const proposedTags: AudioTags = {
+      totalDiscs: 3,
+      totalTracks: 12,
+    }
+    await writeAudioTags({ filePath, tags: proposedTags })
+
+    const { tags } = await readAudioTags(filePath)
+    expect(tags.totalDiscs).toBe(3)
+    expect(tags.totalTracks).toBe(12)
+    expect(
+      diffAudioTags({
+        currentTags: tags,
+        proposedTags,
+      }).filter(
+        (difference) =>
+          difference.changeType !== "unchanged",
+      ),
+    ).toEqual([])
+    expect(
+      readRawXiphFields({
+        fieldNames: [
+          "DISCTOTAL",
+          "TOTALDISCS",
+          "TRACKTOTAL",
+          "TOTALTRACKS",
+        ],
+        filePath,
+      }),
+    ).toEqual({
+      DISCTOTAL: ["3"],
+      TOTALDISCS: ["3"],
+      TOTALTRACKS: ["12"],
+      TRACKTOTAL: ["12"],
+    })
+  },
+)
+
+test.skipIf(isFfmpegMissing)(
+  "clears both Vorbis spellings of a total given zero",
+  async () => {
+    const filePath = await createFixture({
+      fileName: "total-aliases-cleared.flac",
+      format: "flac",
+    })
+    setRawXiphFields({
+      fields: { DISCTOTAL: "2", TOTALDISCS: "2" },
+      filePath,
+    })
+
+    await writeAudioTags({
+      filePath,
+      tags: { totalDiscs: 0 },
+    })
+
+    expect(
+      readRawXiphFields({
+        fieldNames: ["DISCTOTAL", "TOTALDISCS"],
+        filePath,
+      }),
+    ).toEqual({ DISCTOTAL: [], TOTALDISCS: [] })
+  },
+)
+
+test.skipIf(isFfmpegMissing)(
+  "adds no second Vorbis spelling to a FLAC that carries only one",
+  async () => {
+    const filePath = await createFixture({
+      fileName: "total-single-spelling.flac",
+      format: "flac",
+    })
+
+    await writeAudioTags({
+      filePath,
+      tags: { totalDiscs: 2 },
+    })
+
+    expect(
+      readRawXiphFields({
+        fieldNames: ["DISCTOTAL", "TOTALDISCS"],
+        filePath,
+      }),
+    ).toEqual({ DISCTOTAL: ["2"], TOTALDISCS: [] })
+  },
+)

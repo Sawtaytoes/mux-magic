@@ -9,6 +9,7 @@ import {
   vi,
 } from "vitest"
 import {
+  buildArtistAliasSearchUrl,
   buildReleaseSearchQuery,
   type CachedFetch,
   convertPunctuation,
@@ -18,6 +19,8 @@ import {
   joinArtistCredit,
   MAXIMUM_GENRE_COUNT,
   MINIMUM_GENRE_USAGE_PERCENT,
+  MUSICBRAINZ_ARTIST_ALIAS_BATCH_LIMIT,
+  MUSICBRAINZ_BASE_URL,
   MUSICBRAINZ_QUERY_LIMIT,
   type MusicBrainzRawRelease,
   mapMusicBrainzRelease,
@@ -544,6 +547,187 @@ describe(searchMusicBrainzReleases.name, () => {
     ).toEqual([])
   })
 
+  // The release search endpoint ignores `inc` and returns artists with no
+  // aliases; this is the shape of a live search for "Fate/stay night".
+  const nativeOnlySearchBody = JSON.stringify({
+    releases: [
+      {
+        "artist-credit": [
+          {
+            artist: {
+              id: "c50e52e1-01f4-494d-b1ef-376fe3581d90",
+              name: "川井憲次",
+              "sort-name": "Kawai, Kenji",
+            },
+            name: "川井憲次",
+          },
+        ],
+        id: "11111111-2222-3333-4444-555555555555",
+        title: "Fate/stay night A.OST",
+      },
+    ],
+  })
+
+  const artistAliasBody = JSON.stringify({
+    artists: [
+      {
+        aliases: [
+          {
+            locale: "fr",
+            name: "Kenji Kawai (fr)",
+            primary: true,
+          },
+          {
+            locale: "en",
+            name: "Kenji Kawai",
+            primary: true,
+          },
+        ],
+        id: "c50e52e1-01f4-494d-b1ef-376fe3581d90",
+        name: "川井憲次",
+      },
+    ],
+  })
+
+  const createRoutedCachedFetch = (
+    respond: (url: string) => string,
+  ) => {
+    const stub = vi.fn(async (url: string) => ({
+      body: respond(url),
+      isFromCache: false,
+    }))
+    return stub as unknown as CachedFetch & typeof stub
+  }
+
+  test("fetches the artists' aliases in one request so search results show the English alias", async () => {
+    const cachedFetch = createRoutedCachedFetch((url) =>
+      url.startsWith(`${MUSICBRAINZ_BASE_URL}/artist?`)
+        ? artistAliasBody
+        : nativeOnlySearchBody,
+    )
+    const releases = await firstValueFrom(
+      searchMusicBrainzReleases({
+        albumName: "Fate/stay night",
+        cachedFetch,
+      }),
+    )
+    expect(cachedFetch).toHaveBeenCalledTimes(2)
+    expect(cachedFetch.mock.calls[1][0]).toBe(
+      buildArtistAliasSearchUrl([
+        "c50e52e1-01f4-494d-b1ef-376fe3581d90",
+      ]),
+    )
+    expect(cachedFetch.mock.calls[1][0]).toBe(
+      "https://musicbrainz.org/ws/2/artist?query=arid%3Ac50e52e1-01f4-494d-b1ef-376fe3581d90&limit=100&fmt=json",
+    )
+    expect(joinArtistCredit(releases[0].artistCredit)).toBe(
+      "Kenji Kawai",
+    )
+    expect(releases[0].artistCredit[0].creditedName).toBe(
+      "川井憲次",
+    )
+  })
+
+  test("keeps the native names and logs a warning when the alias request fails", async () =>
+    captureConsoleMessage("warn", async (consoleSpy) => {
+      const cachedFetch = vi.fn(async (url: string) => {
+        if (
+          url.startsWith(`${MUSICBRAINZ_BASE_URL}/artist?`)
+        ) {
+          throw new Error(
+            "MusicBrainz 503 Service Unavailable",
+          )
+        }
+        return {
+          body: nativeOnlySearchBody,
+          isFromCache: false,
+        }
+      }) as unknown as CachedFetch
+      const releases = await firstValueFrom(
+        searchMusicBrainzReleases({
+          albumName: "Fate/stay night",
+          cachedFetch,
+        }),
+      )
+      expect(
+        joinArtistCredit(releases[0].artistCredit),
+      ).toBe("川井憲次")
+      expect(consoleSpy).toHaveBeenCalled()
+    }))
+
+  // Artist IDs are random, so cutting a sorted list would drop a top-ranked
+  // release's artist whenever its ID sorts late.
+  test("keeps the best-ranked releases' artists when a search credits more than one batch", async () => {
+    const topArtistId =
+      "ffffffff-0000-4000-8000-000000000000"
+    const buildRelease = (artistId: string) => ({
+      "artist-credit": [
+        { artist: { id: artistId, name: "川井憲次" } },
+      ],
+      id: `release-${artistId}`,
+      title: "Fate/stay night",
+    })
+    const cachedFetch = createRoutedCachedFetch((url) =>
+      url.startsWith(`${MUSICBRAINZ_BASE_URL}/artist?`)
+        ? JSON.stringify({
+            artists: [
+              {
+                aliases: [
+                  {
+                    locale: "en",
+                    name: "Kenji Kawai",
+                    primary: true,
+                  },
+                ],
+                id: topArtistId,
+              },
+            ].filter((rawArtist) =>
+              url.includes(rawArtist.id),
+            ),
+          })
+        : JSON.stringify({
+            releases: [buildRelease(topArtistId)].concat(
+              Array.from(
+                {
+                  length:
+                    MUSICBRAINZ_ARTIST_ALIAS_BATCH_LIMIT,
+                },
+                (_, artistIndex) =>
+                  buildRelease(
+                    `00000000-0000-4000-8000-${String(artistIndex).padStart(12, "0")}`,
+                  ),
+              ),
+            ),
+          }),
+    )
+    const releases = await firstValueFrom(
+      searchMusicBrainzReleases({
+        albumName: "Fate/stay night",
+        cachedFetch,
+      }),
+    )
+    expect(joinArtistCredit(releases[0].artistCredit)).toBe(
+      "Kenji Kawai",
+    )
+  })
+
+  test("asks for no aliases when translate_artist_names is off", async () => {
+    const cachedFetch = createStubCachedFetch(
+      nativeOnlySearchBody,
+    )
+    const releases = await firstValueFrom(
+      searchMusicBrainzReleases({
+        albumName: "Fate/stay night",
+        cachedFetch,
+        isArtistNameTranslated: false,
+      }),
+    )
+    expect(cachedFetch).toHaveBeenCalledOnce()
+    expect(joinArtistCredit(releases[0].artistCredit)).toBe(
+      "川井憲次",
+    )
+  })
+
   test("logs and rethrows when the fetcher fails", async () =>
     captureConsoleMessage("error", async () => {
       const failingFetch = (async () => {
@@ -586,6 +770,96 @@ describe(getMusicBrainzRelease.name, () => {
     expect(url).toContain("media")
     expect(url).toContain("fmt=json")
     expect(release.title).toBe("Kind of Blue")
+  })
+
+  // MusicBrainz attaches `aliases` to the artists in an artist credit only
+  // when the lookup asks for them, so this stub answers the way the live
+  // service does. The shape is taken from a live release lookup.
+  test("asks for aliases so translate_artist_names turns the native name into the English alias", async () => {
+    const nativeOnlyArtist = {
+      id: "c50e52e1-01f4-494d-b1ef-376fe3581d90",
+      name: "川井憲次",
+      "sort-name": "Kawai, Kenji",
+    }
+    const buildArtistCredit = (
+      isAliasIncluded: boolean,
+    ): MusicBrainzRawRelease["artist-credit"] => [
+      {
+        artist: isAliasIncluded
+          ? {
+              ...nativeOnlyArtist,
+              aliases: [
+                {
+                  locale: "en",
+                  name: "Kenji Kawai",
+                  primary: true,
+                  type: "Artist name",
+                },
+                {
+                  locale: "ja",
+                  name: "川井憲次",
+                  primary: true,
+                  type: "Artist name",
+                },
+              ],
+            }
+          : nativeOnlyArtist,
+        joinphrase: "",
+        name: "川井憲次",
+      },
+    ]
+    const cachedFetch = vi.fn(async (url: string) =>
+      ((isAliasIncluded: boolean) => ({
+        body: JSON.stringify({
+          "artist-credit":
+            buildArtistCredit(isAliasIncluded),
+          id: "release-1",
+          media: [
+            {
+              position: 1,
+              tracks: [
+                {
+                  "artist-credit":
+                    buildArtistCredit(isAliasIncluded),
+                  position: 1,
+                  recording: {
+                    "artist-credit":
+                      buildArtistCredit(false),
+                    id: "recording-1",
+                  },
+                  title: "Track One",
+                },
+              ],
+            },
+          ],
+          title: "Fate/stay night A.OST",
+        }),
+        isFromCache: false,
+      }))(
+        (new URL(url).searchParams.get("inc") ?? "")
+          .split(/[+ ]/u)
+          .includes("aliases"),
+      ),
+    ) as unknown as CachedFetch
+
+    const release = await firstValueFrom(
+      getMusicBrainzRelease({
+        cachedFetch,
+        releaseId: "release-1",
+      }),
+    )
+
+    expect(joinArtistCredit(release.artistCredit)).toBe(
+      "Kenji Kawai",
+    )
+    expect(
+      joinArtistCredit(
+        release.media[0].tracks[0].artistCredit,
+      ),
+    ).toBe("Kenji Kawai")
+    expect(release.artistCredit[0].creditedName).toBe(
+      "川井憲次",
+    )
   })
 })
 
