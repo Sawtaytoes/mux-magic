@@ -708,6 +708,9 @@ const getRawReleaseArtistCredits = (
     ),
   )
 
+// Search results arrive best match first, so the cut comes before the sort:
+// it drops the lowest-ranked releases' artists. The sort only keeps the URL,
+// and so the cache key, the same for the same set of artists.
 const getAliaslessArtistIds = (
   rawReleases: MusicBrainzRawRelease[],
 ) =>
@@ -723,8 +726,8 @@ const getAliaslessArtistIds = (
         .filter((artistId) => artistId.length > 0),
     ),
   )
-    .toSorted()
     .slice(0, MUSICBRAINZ_ARTIST_ALIAS_BATCH_LIMIT)
+    .toSorted()
 
 export const buildArtistAliasSearchUrl = (
   artistIds: string[],

@@ -19,6 +19,7 @@ import {
   joinArtistCredit,
   MAXIMUM_GENRE_COUNT,
   MINIMUM_GENRE_USAGE_PERCENT,
+  MUSICBRAINZ_ARTIST_ALIAS_BATCH_LIMIT,
   MUSICBRAINZ_BASE_URL,
   MUSICBRAINZ_QUERY_LIMIT,
   type MusicBrainzRawRelease,
@@ -653,6 +654,62 @@ describe(searchMusicBrainzReleases.name, () => {
       ).toBe("川井憲次")
       expect(consoleSpy).toHaveBeenCalled()
     }))
+
+  // Artist IDs are random, so cutting a sorted list would drop a top-ranked
+  // release's artist whenever its ID sorts late.
+  test("keeps the best-ranked releases' artists when a search credits more than one batch", async () => {
+    const topArtistId =
+      "ffffffff-0000-4000-8000-000000000000"
+    const buildRelease = (artistId: string) => ({
+      "artist-credit": [
+        { artist: { id: artistId, name: "川井憲次" } },
+      ],
+      id: `release-${artistId}`,
+      title: "Fate/stay night",
+    })
+    const cachedFetch = createRoutedCachedFetch((url) =>
+      url.startsWith(`${MUSICBRAINZ_BASE_URL}/artist?`)
+        ? JSON.stringify({
+            artists: [
+              {
+                aliases: [
+                  {
+                    locale: "en",
+                    name: "Kenji Kawai",
+                    primary: true,
+                  },
+                ],
+                id: topArtistId,
+              },
+            ].filter((rawArtist) =>
+              url.includes(rawArtist.id),
+            ),
+          })
+        : JSON.stringify({
+            releases: [buildRelease(topArtistId)].concat(
+              Array.from(
+                {
+                  length:
+                    MUSICBRAINZ_ARTIST_ALIAS_BATCH_LIMIT,
+                },
+                (_, artistIndex) =>
+                  buildRelease(
+                    `00000000-0000-4000-8000-${String(artistIndex).padStart(12, "0")}`,
+                  ),
+              ),
+            ),
+          }),
+    )
+    const releases = await firstValueFrom(
+      searchMusicBrainzReleases({
+        albumName: "Fate/stay night",
+        cachedFetch,
+      }),
+    )
+    expect(joinArtistCredit(releases[0].artistCredit)).toBe(
+      "Kenji Kawai",
+    )
+  })
 
   test("asks for no aliases when translate_artist_names is off", async () => {
     const cachedFetch = createStubCachedFetch(
