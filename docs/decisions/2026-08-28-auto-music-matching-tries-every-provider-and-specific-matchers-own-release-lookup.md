@@ -52,7 +52,7 @@ VGMdb website uses.
 
 ## Evidence
 
-User, T3 Code chat `t3code-97938242`:
+User, in a private chat (its ID is kept in the private project notes):
 
 > "I understand we have the ability to do MusicBrainz, VGMdb, and FreeDB, but it should also have an auto one where it just tries all 3 as well. For the ones that define which is which, I think those ones should be where we need to lookup the album by name to find a possible match."
 

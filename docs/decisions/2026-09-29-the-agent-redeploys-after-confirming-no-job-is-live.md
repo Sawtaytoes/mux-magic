@@ -58,7 +58,7 @@ the owner's step was adding, and a machine can do it more reliably.
 
 - Owner, 2026-09-29, on the conflict between this repo's rule and the
   workspace rule: *"Fix these issues"*.
-- `GET https://mux-magic.example.com/api/jobs/status-counts` on 2026-09-29 returned
+- `GET /api/jobs/status-counts` on the deployed app on 2026-09-29 returned
   `{"running":0,"pending":0,"paused":0,"failed":0,"completed":0,"cancelled":0,"skipped":0,"exited":77}`.
 - The 2026-09-28 redeploy for the tokens bump (PR #312) ran after this check
   returned 0 running and 0 pending.

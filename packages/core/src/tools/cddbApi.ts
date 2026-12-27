@@ -190,7 +190,7 @@ const buildCommandUrl = ({
   `${buildBaseUrl({ language, server })}?${new URLSearchParams(
     {
       cmd: command,
-      hello: "muxmagic example.com mux-magic 1.0.0",
+      hello: "muxmagic localhost mux-magic 1.0.0",
       proto: "6",
     },
   ).toString()}`

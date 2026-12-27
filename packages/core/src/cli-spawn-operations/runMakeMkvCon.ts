@@ -129,9 +129,8 @@ export const runMakeMkvCon = ({
           observer.complete()
         } else {
           // A crash arrives as code null with a signal (SIGSEGV). It must
-          // fail the job; staying silent here is what left job
-          // bed6fdb4-43c3-40ce-86e4-9aefc8b6e314 "running" after MakeMKV
-          // 2.0.0 segfaulted. After an unsubscribe the tree kill also lands
+          // fail the job; staying silent here is what left a
+          // real job "running" after MakeMKV 2.0.0 segfaulted. After an unsubscribe the tree kill also lands
           // here, but the observer is already closed and ignores the error.
           observer.error(
             buildExitFailureError({

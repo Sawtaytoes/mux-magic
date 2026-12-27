@@ -306,7 +306,7 @@ RUN fpcalc -version | grep -q 'fpcalc version'
 # nothing else in the image sees it.
 #
 # Deployment binds the real key in:
-#   /srv/app-configs/mux-magic/makemkv -> /makemkv-config
+#   <host config folder>/makemkv -> /makemkv-config
 # containing .MakeMKV/settings.conf. The key is NEVER baked into the image
 # and never committed; a missing or expired key fails loudly at the first
 # analysis (MSG:5021 / 5052 / 5055) rather than silently returning no
