@@ -6,7 +6,7 @@
 - **Supersedes:** —
 - **Superseded by:** —
 - **Area:** core / tools
-- **Source:** Flintstones ingest, 2026-09-16 (T3 Code chat `70f62c90-1a07-49de-afac-a60958f7c709`), PR #301
+- **Source:** Flintstones ingest, 2026-09-16 (a private chat; its ID is kept in the private project notes), PR #301
 
 ## Decision
 

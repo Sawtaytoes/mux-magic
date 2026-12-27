@@ -294,6 +294,28 @@ describe(queryVgmdbCddb.name, () => {
     expect(requestedUrls[0]).toContain("cddb+query")
   })
 
+  test("greets the server without naming a private host", async () => {
+    const requestedUrls: string[] = []
+    const cachedFetch = (url: string) => {
+      requestedUrls.push(url)
+      return Promise.resolve({
+        body: "202 No match found",
+        isFromCache: false,
+      })
+    }
+
+    await firstValueFrom(
+      queryVgmdbCddb({
+        cachedFetch,
+        trackLengthsSeconds: [100, 200],
+      }),
+    )
+
+    expect(
+      new URL(requestedUrls[0]).searchParams.get("hello"),
+    ).toBe("muxmagic localhost mux-magic 1.0.0")
+  })
+
   test("puts the language on the path when one is asked for", async () => {
     const requestedUrls: string[] = []
     const cachedFetch = (url: string) => {

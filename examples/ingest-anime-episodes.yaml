@@ -7,7 +7,7 @@
 # releases additionally need an audio or subtitle TRACK SWAP from another source
 # (see the runbook "Variations" section); this flow does not.
 #
-# Load at https://mux-magic.octen.dev → "Load YAML" → Run on Server.
+# Open the Mux-Magic web app → "Load YAML" → Run on Server.
 #
 # PATHS ARE CONTAINER PATHS (/media/...), which differ from the on-disk NAS paths
 # (/mnt/Bunnies/Family/...). Work on COPIES in a `work/` folder; keep pristine

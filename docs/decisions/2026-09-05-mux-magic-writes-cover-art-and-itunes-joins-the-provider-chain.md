@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date decided:** 2026-09-05
 - **Area:** core / api / web
-- **Source:** chat `t3code-45f549d9`; the SpeedRunners 2 soundtrack ingest that landed with a blank album
+- **Source:** a private chat (its ID is kept in the private project notes); the SpeedRunners 2 soundtrack ingest that landed with a blank album
 
 ## Decision
 

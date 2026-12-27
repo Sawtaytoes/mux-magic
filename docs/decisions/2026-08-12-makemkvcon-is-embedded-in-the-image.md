@@ -23,7 +23,7 @@ Three rules come with it:
    passes `HOME: MUX_MAGIC_MAKEMKV_HOME` (default `/makemkv-config`) in
    the child's env and nothing else in the image sees it.
 2. **The registration key is never in the image and never committed.**
-   It arrives as a bind: `/mnt/TrueNAS-Apps/App-Configs/mux-magic/makemkv`
+   It arrives as a bind: `<host config folder>/makemkv`
    → `/makemkv-config`, holding `.MakeMKV/settings.conf`. No code may
    scrape, fetch, or generate a key.
 3. **A key failure outranks every other reason.** `MSG:5021 / 5052 / 5055`

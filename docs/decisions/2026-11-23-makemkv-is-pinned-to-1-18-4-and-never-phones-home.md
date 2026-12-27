@@ -5,7 +5,7 @@
 - **Type:** infra
 - **Supersedes:** —
 - **Superseded by:** —
-- **Source:** the 2026-11-22 disc-backup ingest, where every `analyseDiscBackup` on a `file:` source exited 139 and job `bed6fdb4-43c3-40ce-86e4-9aefc8b6e314` stayed "running" until it was cancelled
+- **Source:** the 2026-11-22 disc-backup ingest, where every `analyseDiscBackup` on a `file:` source exited 139 and one job stayed "running" until it was cancelled
 
 ## Decision
 

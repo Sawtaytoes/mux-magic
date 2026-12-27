@@ -22,7 +22,7 @@ export const buildKeyFailureError = (
         )
         .join("; "),
       `Put a valid key in ${makeMkvHomePath ?? "$HOME"}/.MakeMKV/settings.conf`,
-      "(bind /mnt/TrueNAS-Apps/App-Configs/mux-magic/makemkv -> /makemkv-config).",
+      "(bind <host config folder>/makemkv -> /makemkv-config).",
       "The key is never baked into the image and never committed.",
     ].join(" "),
   )

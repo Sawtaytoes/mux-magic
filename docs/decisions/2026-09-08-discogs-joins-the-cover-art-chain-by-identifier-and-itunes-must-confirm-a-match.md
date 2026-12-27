@@ -11,7 +11,7 @@ This record EXTENDS
 It does not replace it: everything that record settled about writing the picture still holds. What
 changes here is the provider chain in front of it.
 
-Source: chat `t3code-45f549d9`, and the audit of all 65 covers the backlog run installed.
+Source: a private chat (its ID is kept in the private project notes), and the audit of all 65 covers the backlog run installed.
 
 ## Decision
 
