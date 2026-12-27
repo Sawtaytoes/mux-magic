@@ -10,7 +10,7 @@ This record fixes two defects in
 [Discogs joins the cover-art chain by identifier](2026-09-08-discogs-joins-the-cover-art-chain-by-identifier-and-itunes-must-confirm-a-match.md).
 That record still stands; these are corrections inside it.
 
-Source: chat `t3code-45f549d9`, and the run over the 186 album folders in this library that had
+Source: a private chat (its ID is kept in the private project notes), and the run over the 186 album folders in this library that had
 no artwork.
 
 ## Decision

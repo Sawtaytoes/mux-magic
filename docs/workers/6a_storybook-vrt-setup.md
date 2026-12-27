@@ -4,7 +4,7 @@
 > **Superseded approach — do NOT implement the in-repo-baseline (`toHaveScreenshot`)
 > design below.** The fleet VRT model shipped on **charcuterie** (2026-08-05) and is what
 > mux-magic should follow: **reg-suit** capturing every story light+dark, with baselines +
-> diff reports stored in **self-hosted Garage S3** (`garage.octen.dev`) — **never in git**
+> diff reports stored in **self-hosted Garage S3** — **never in git**
 > (thousands of PNGs would force git-LFS, a non-starter on this public repo). CI posts the
 > verdict back as a commit status + PR comment; the `vrt` job runs on the self-hosted
 > `garage-vrt-runner` (Garage is LAN-only + pinned pixels for determinism).

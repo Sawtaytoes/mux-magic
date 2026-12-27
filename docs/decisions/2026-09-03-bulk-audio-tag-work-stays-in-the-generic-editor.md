@@ -31,6 +31,6 @@ The completed repair remains valid. This decision changes the reusable product s
 
 ## Evidence
 
-User, chat `t3code-74d1b9a7`, 2026-09-03: “I don't think copying release dates needs to be in mux-magic.”
+User, in a private chat (its ID is kept in the private project notes), 2026-09-03: “I don't think copying release dates needs to be in mux-magic.”
 
 User, same chat: “Now, if it's to do bulk actions on ID3 tags, that's a separate thing that we configured already or should've configured.”

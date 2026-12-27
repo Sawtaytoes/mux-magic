@@ -33,7 +33,7 @@ and anonymous limiter keep the integration polite without adding a credential.
 
 ## Evidence
 
-User, T3 Code chat `t3code-97938242`:
+User, in a private chat (its ID is kept in the private project notes):
 
 > "I wanna build in a Discogs API to Mux-Magic."
 

@@ -30,6 +30,6 @@ Plex and Music Assistant reliably consume the canonical audio Date field. Music 
 
 ## Evidence
 
-User, chat `t3code-74d1b9a7`, 2026-09-03: “In my Music/ folder, I wanna identify everything with ‘Release Date’ set and not ‘Date’.”
+User, in a private chat (its ID is kept in the private project notes), 2026-09-03: “In my Music/ folder, I wanna identify everything with ‘Release Date’ set and not ‘Date’.”
 
 User, same chat: “So my final piece of this would be, after identification, copying one of them into the other. These are ID3 tags.”

@@ -1,9 +1,15 @@
 # 2026-08-12 — `makemkvcon` is embedded in the mux-magic image, per-spawn `HOME`
 
 - **Status:** Accepted
-- **Date decided:** 2026-08-12
-- **Area:** infra / core
+- **Date:** 2026-08-12
+- **Type:** infra / core
+- **Supersedes:** —
+- **Superseded by:** —
 - **Source:** disc-backup title selection, Phase 1. Transplant lifted from `rip-deck/Dockerfile`, proven on the same base since 2026-07-25.
+
+## Context
+
+This record predates the current template. The sections below give the background.
 
 ## Decision
 
@@ -23,7 +29,7 @@ Three rules come with it:
    passes `HOME: MUX_MAGIC_MAKEMKV_HOME` (default `/makemkv-config`) in
    the child's env and nothing else in the image sees it.
 2. **The registration key is never in the image and never committed.**
-   It arrives as a bind: `/mnt/TrueNAS-Apps/App-Configs/mux-magic/makemkv`
+   It arrives as a bind: `<host config folder>/makemkv`
    → `/makemkv-config`, holding `.MakeMKV/settings.conf`. No code may
    scrape, fetch, or generate a key.
 3. **A key failure outranks every other reason.** `MSG:5021 / 5052 / 5055`
@@ -68,3 +74,8 @@ titles. The per-spawn `HOME` and the never-commit-a-key rule are the two
 things most likely to be "simplified" back into an image-wide `ENV` and a
 baked-in `settings.conf` — the first quietly breaks Playwright and the
 venv, and the second puts a licensed key in a public registry.
+
+## Evidence
+
+The Source line in the header and the sections above hold the evidence. This record predates
+the current template.

@@ -16,7 +16,7 @@
 The `vrt` CI job screenshots **every story in the built Storybook, once in `dark` and
 once in `light`**, through Charcuterie's shared workflow
 (`shared-vrt.yml@workflows-v1`), and reg-suit compares the shots against the baseline in
-this repo's own bucket (report at `https://mux-magic.reg-suit.octen.dev`). Storybook is
+this repo's own bucket (the report is on a private server). Storybook is
 the only source. There is no test-driven capture.
 
 The capture runs with `storybookConcurrency: 1`, not the default 4. The first CI run on

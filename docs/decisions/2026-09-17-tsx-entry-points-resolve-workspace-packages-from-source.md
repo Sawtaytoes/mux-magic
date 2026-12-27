@@ -39,7 +39,7 @@ with an explicit `RUN yarn build:tools` (line 104) before `yarn build:prod`, so 
 **container has never been affected**. A source checkout has no such step, so
 `packages/tools/dist` is whatever a previous session happened to leave behind.
 
-On 2026-09-17 that surfaced in the shared `/mnt/TrueNAS-Apps/Repos/mux-magic` checkout.
+On 2026-09-17 that surfaced in a shared `mux-magic` checkout.
 `dist` had been built on 2026-07-05 and therefore predated `aclSafeCopyFolder`, so every
 CLI command died before reaching argument parsing:
 

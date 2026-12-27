@@ -1,9 +1,15 @@
 # 2026-09-05 — Mux Magic writes cover art, and iTunes joins the provider chain
 
 - **Status:** Accepted
-- **Date decided:** 2026-09-05
-- **Area:** core / api / web
-- **Source:** chat `t3code-45f549d9`; the SpeedRunners 2 soundtrack ingest that landed with a blank album
+- **Date:** 2026-09-05
+- **Type:** core / api / web
+- **Supersedes:** —
+- **Superseded by:** —
+- **Source:** a private chat (its ID is kept in the private project notes); the SpeedRunners 2 soundtrack ingest that landed with a blank album
+
+## Context
+
+This record predates the current template. The sections below give the background.
 
 ## Decision
 
@@ -63,3 +69,8 @@ A library scan the same day found 333 album folders of 3627 with no artwork in a
 
 The owner's rule is now recorded in the `music-ingest` repo: an album ingest is not finished until the
 album has artwork, in both forms — a file in the folder and an embedded picture per track.
+
+## Evidence
+
+The Source line in the header and the sections above hold the evidence. This record predates
+the current template.
