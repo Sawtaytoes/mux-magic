@@ -17,7 +17,7 @@ Every copy this codebase performs — one file or a whole tree — goes through
 
 ## Context
 
-`Bunnies/Family`, the pool this tool exists to manage, is `acltype=nfsv4` with
+The media dataset this tool exists to manage is `acltype=nfsv4` with
 `aclmode=restricted`. `fs.cp` copies each file with libuv's `fs.copyFile`, whose
 post-copy `fchmod` returns **EPERM** under restricted aclmode even when the mode is
 unchanged. `fs.cp` exposes no hook to absorb that, so the whole recursive copy fails
@@ -52,7 +52,7 @@ the same opt-in.
 
 ## Evidence
 
-Reproduced directly inside the mux-magic container against `Bunnies/Family`:
+Reproduced directly inside the mux-magic container against that dataset:
 
 - `fs.writeFileSync` into the destination directory — OK
 - `fs.copyFileSync` within the same directory — **EPERM**

@@ -10,7 +10,7 @@
 # Open the Mux-Magic web app → "Load YAML" → Run on Server.
 #
 # PATHS ARE CONTAINER PATHS (/media/...), which differ from the on-disk NAS paths
-# (/mnt/Bunnies/Family/...). Work on COPIES in a `work/` folder; keep pristine
+# (/mnt/<pool>/<dataset>/...). Work on COPIES in a `work/` folder; keep pristine
 # originals elsewhere.
 
 variables:
