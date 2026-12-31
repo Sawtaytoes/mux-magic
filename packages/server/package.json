@@ -20,7 +20,7 @@
     "@mux-magic/core": "workspace:*",
     "@mux-magic/tools": "workspace:*",
     "@mux-magic/web": "workspace:*",
-    "hono": "^4.13.16"
+    "hono": "^4.13.26"
   },
   "devDependencies": {
     "tsx": "^4.21.0",
