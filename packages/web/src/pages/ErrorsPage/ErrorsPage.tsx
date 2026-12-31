@@ -1,4 +1,9 @@
 import { UnstyledLink } from "@charcuterie/ui"
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Workflow,
+} from "lucide-react"
 
 import { ErrorsPanel } from "../../components/ErrorsPanel/ErrorsPanel"
 import { usePageTitle } from "../../hooks/usePageTitle"
@@ -12,15 +17,27 @@ export const ErrorsPage = () => {
         <div className="flex items-center gap-4">
           <UnstyledLink
             href="/jobs"
-            className="text-sm text-intent-accent-content hover:text-intent-accent-content"
+            className="inline-flex items-center gap-1 text-sm text-intent-accent-content hover:text-intent-accent-content"
           >
-            ← Jobs
+            <ArrowLeft
+              aria-hidden="true"
+              className="size-3.5 shrink-0"
+            />
+            Jobs
           </UnstyledLink>
           <UnstyledLink
             href="/builder"
-            className="text-sm text-intent-accent-content hover:text-intent-accent-content"
+            className="inline-flex items-center gap-1 text-sm text-intent-accent-content hover:text-intent-accent-content"
           >
-            Sequence Builder ↗
+            <Workflow
+              aria-hidden="true"
+              className="size-3.5 shrink-0"
+            />
+            Sequence Builder
+            <ArrowUpRight
+              aria-hidden="true"
+              className="size-3.5 shrink-0"
+            />
           </UnstyledLink>
         </div>
       </div>

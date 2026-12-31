@@ -1,5 +1,6 @@
 import { IconButton } from "@charcuterie/ui"
 import { useAtom } from "jotai"
+import { X } from "lucide-react"
 import { useEffect } from "react"
 import { streamUrl } from "../../streamUrl"
 import { imagePreviewModalAtom } from "./imagePreviewModalAtom"
@@ -61,7 +62,7 @@ export const ImagePreviewModal = () => {
             className="ms-1"
             onClick={onClose}
           >
-            ✕
+            <X aria-hidden="true" className="size-4" />
           </IconButton>
         </div>
         <div className="p-2 bg-surface-sunken flex items-center justify-center">

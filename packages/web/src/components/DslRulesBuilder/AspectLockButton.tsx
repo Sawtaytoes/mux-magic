@@ -1,4 +1,5 @@
 import { IconButton } from "@charcuterie/ui"
+import { Link2, Unlink2 } from "lucide-react"
 
 type AspectLockButtonProps = {
   isLocked: boolean
@@ -24,26 +25,13 @@ export const AspectLockButton = ({
       onToggle(!isLocked)
     }}
   >
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 20 20"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={`w-3.5 h-3.5 ${isLocked ? "" : "opacity-60"}`}
-    >
-      <path d="M11 4.5 12.5 3a3 3 0 0 1 4.5 4.5L15.5 9" />
-      <path d="M9 15.5 7.5 17a3 3 0 0 1-4.5-4.5L4.5 11" />
-      {isLocked ? (
-        <path d="M8 11.5 11.5 8" />
-      ) : (
-        <>
-          <path d="M14 13.5 17 16" />
-          <path d="M6 6.5 3 4" />
-        </>
-      )}
-    </svg>
+    {isLocked ? (
+      <Link2 aria-hidden="true" className="w-3.5 h-3.5" />
+    ) : (
+      <Unlink2
+        aria-hidden="true"
+        className="w-3.5 h-3.5 opacity-60"
+      />
+    )}
   </IconButton>
 )

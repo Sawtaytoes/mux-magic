@@ -1,4 +1,5 @@
 import { IconButton } from "@charcuterie/ui"
+import { ArrowDown, ArrowUp, X } from "lucide-react"
 import { runWithViewTransition } from "../../utils/runWithViewTransition"
 import { ListboxPicker } from "./ListboxPicker"
 import {
@@ -123,7 +124,10 @@ export const RuleCard = ({
               })
             }}
           >
-            ↑
+            <ArrowUp
+              aria-hidden="true"
+              className="size-3.5"
+            />
           </IconButton>
           <IconButton
             label="Move rule down"
@@ -143,7 +147,10 @@ export const RuleCard = ({
               })
             }}
           >
-            ↓
+            <ArrowDown
+              aria-hidden="true"
+              className="size-3.5"
+            />
           </IconButton>
           <IconButton
             label="Remove rule"
@@ -158,7 +165,7 @@ export const RuleCard = ({
               })
             }}
           >
-            ✕
+            <X aria-hidden="true" className="size-3.5" />
           </IconButton>
         </>
       )}

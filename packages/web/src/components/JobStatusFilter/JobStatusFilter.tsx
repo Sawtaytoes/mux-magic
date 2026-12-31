@@ -8,7 +8,10 @@ import { api } from "../../api/api"
 import { JOB_STATUSES } from "../../jobs/jobStatuses"
 import type { JobStatus } from "../../jobs/types"
 import { visibleJobStatusesAtom } from "../../state/visibleJobStatusesAtom"
-import { getStatusIntent } from "../StatusBadge/StatusBadge"
+import {
+  getStatusIcon,
+  getStatusIntent,
+} from "../StatusBadge/StatusBadge"
 
 const countFormatter = new Intl.NumberFormat()
 
@@ -104,6 +107,7 @@ export const JobStatusFilter = () => {
             }}
             type="button"
           >
+            {getStatusIcon(status)}
             <span>{status}</span>
             {count !== undefined && (
               <span className="tabular-nums opacity-70">

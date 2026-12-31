@@ -1,6 +1,7 @@
 import type { ListboxItem } from "@charcuterie/ui"
 import { Combobox } from "@charcuterie/ui"
 import { useAtomValue } from "jotai"
+import { ChevronDown } from "lucide-react"
 import type { ReactNode } from "react"
 import { useState } from "react"
 import { stepOutput } from "../../commands/links"
@@ -258,7 +259,10 @@ export const LinkPicker = ({
       className="shrink-0 text-xs bg-intent-neutral-surface hover:bg-intent-neutral-surface-hover text-intent-neutral-content rounded px-1.5 py-0.5 border border-intent-neutral-border focus:outline-none focus:border-border-focus min-w-0 max-w-full flex items-center gap-1 cursor-pointer"
     >
       <span className="truncate">{label}</span>
-      <span className="text-content-muted shrink-0">▾</span>
+      <ChevronDown
+        aria-hidden="true"
+        className="size-3.5 text-content-muted shrink-0"
+      />
     </button>
   )
 

@@ -10,6 +10,16 @@ import type {
 } from "@mux-magic/api/api-types"
 import { useAtom, useSetAtom } from "jotai"
 import {
+  Clipboard,
+  File,
+  Film,
+  Folder,
+  Image,
+  Music,
+  Pin,
+  X,
+} from "lucide-react"
+import {
   useCallback,
   useEffect,
   useMemo,
@@ -538,13 +548,19 @@ export const FileExplorerModal = () => {
 
           {isPicker && (
             <Button
+              iconStart={
+                <Pin
+                  aria-hidden="true"
+                  className="size-3.5"
+                />
+              }
               id="file-explorer-pick-btn"
               intent="accent"
               appearance="solid"
               size="sm"
               onClick={handleConfirmPick}
             >
-              📌 Use this folder
+              Use this folder
             </Button>
           )}
 
@@ -557,7 +573,7 @@ export const FileExplorerModal = () => {
             className="ms-1"
             onClick={close}
           >
-            ✕
+            <X aria-hidden="true" className="size-4" />
           </IconButton>
         </div>
 
@@ -681,15 +697,37 @@ export const FileExplorerModal = () => {
                                 isImageFile(entry.name)
                               ? "image"
                               : null
-                      const icon = entry.isDirectory
-                        ? "📁"
-                        : previewKind === "video"
-                          ? "🎬"
-                          : previewKind === "audio"
-                            ? "🎵"
-                            : previewKind === "image"
-                              ? "🖼️"
-                              : "📄"
+                      const icon = entry.isDirectory ? (
+                        <Folder
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0"
+                          data-file-kind="folder"
+                        />
+                      ) : previewKind === "video" ? (
+                        <Film
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0"
+                          data-file-kind="video"
+                        />
+                      ) : previewKind === "audio" ? (
+                        <Music
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0"
+                          data-file-kind="audio"
+                        />
+                      ) : previewKind === "image" ? (
+                        <Image
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0"
+                          data-file-kind="image"
+                        />
+                      ) : (
+                        <File
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0"
+                          data-file-kind="file"
+                        />
+                      )
                       const onPreviewClick = () => {
                         const fullPath = joinPath(
                           currentPath,
@@ -746,7 +784,7 @@ export const FileExplorerModal = () => {
                             {entry.isDirectory ? (
                               <button
                                 type="button"
-                                className="fe-name fe-dir text-start text-content-primary hover:text-intent-accent-content underline-offset-2 hover:underline w-full"
+                                className="fe-name fe-dir inline-flex items-center gap-1.5 text-start text-content-primary hover:text-intent-accent-content underline-offset-2 hover:underline w-full"
                                 title="Open this folder"
                                 onClick={() =>
                                   navigateTo(
@@ -758,20 +796,23 @@ export const FileExplorerModal = () => {
                                   )
                                 }
                               >
-                                {icon} {entry.name}
+                                {icon}
+                                <span>{entry.name}</span>
                               </button>
                             ) : previewKind !== null ? (
                               <button
                                 type="button"
-                                className="fe-name fe-file text-start text-content-primary hover:text-intent-accent-content underline-offset-2 hover:underline w-full"
+                                className="fe-name fe-file inline-flex items-center gap-1.5 text-start text-content-primary hover:text-intent-accent-content underline-offset-2 hover:underline w-full"
                                 title={previewTitle}
                                 onClick={onPreviewClick}
                               >
-                                {icon} {entry.name}
+                                {icon}
+                                <span>{entry.name}</span>
                               </button>
                             ) : (
-                              <span className="text-content-secondary">
-                                {icon} {entry.name}
+                              <span className="inline-flex items-center gap-1.5 text-content-secondary">
+                                {icon}
+                                <span>{entry.name}</span>
                               </span>
                             )}
                           </td>
@@ -799,7 +840,10 @@ export const FileExplorerModal = () => {
                                   void copyPath(entry.name)
                                 }
                               >
-                                📋
+                                <Clipboard
+                                  aria-hidden="true"
+                                  className="size-3.5"
+                                />
                               </IconButton>
                             ) : (
                               <span className="text-content-muted">

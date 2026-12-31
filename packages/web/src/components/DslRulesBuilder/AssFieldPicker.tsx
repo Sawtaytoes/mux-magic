@@ -1,5 +1,6 @@
 import type { ListboxItem } from "@charcuterie/ui"
 import { Combobox } from "@charcuterie/ui"
+import { ChevronDown } from "lucide-react"
 import { useState } from "react"
 
 type AssFieldPickerProps = {
@@ -48,9 +49,10 @@ export const AssFieldPicker = ({
         )}
       </span>
       {!isReadOnly && (
-        <span className="text-content-secondary shrink-0">
-          ▾
-        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className="size-3.5 text-content-secondary shrink-0"
+        />
       )}
     </button>
   )

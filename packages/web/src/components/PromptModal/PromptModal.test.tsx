@@ -128,7 +128,7 @@ describe("PromptModal", () => {
     })
     renderWithStore(store)
     await user.click(
-      screen.getByRole("button", { name: /▶ Play/ }),
+      screen.getByRole("button", { name: /^Play$/ }),
     )
     expect(store.get(videoPreviewModalAtom)).toEqual({
       path: "/movies/Demo.mkv",
@@ -147,7 +147,7 @@ describe("PromptModal", () => {
     })
     renderWithStore(store)
     const playButtons = screen.getAllByRole("button", {
-      name: /▶ Play/,
+      name: /^Play$/,
     })
     await user.click(playButtons[0])
     expect(store.get(videoPreviewModalAtom)).toEqual({

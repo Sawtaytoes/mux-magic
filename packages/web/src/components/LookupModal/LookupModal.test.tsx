@@ -104,7 +104,7 @@ describe("LookupModal", () => {
     })
     renderWithStore(store)
     expect(
-      screen.getByRole("button", { name: /← Back/i }),
+      screen.getByRole("button", { name: /^Back$/i }),
     ).toBeInTheDocument()
   })
 
@@ -198,7 +198,7 @@ describe("LookupModal initial focus", () => {
     renderWithStore(store)
 
     await userEvent.click(
-      screen.getByRole("button", { name: /← Back/i }),
+      screen.getByRole("button", { name: /^Back$/i }),
     )
 
     await waitFor(() => {
@@ -218,7 +218,7 @@ describe("LookupModal initial focus", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: /← Back/i }),
+        screen.getByRole("button", { name: /^Back$/i }),
       ).toHaveFocus()
     })
   })

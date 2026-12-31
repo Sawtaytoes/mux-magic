@@ -1,5 +1,6 @@
 import { Combobox } from "@charcuterie/ui"
 import { useAtomValue, useSetAtom } from "jotai"
+import { FolderOpen } from "lucide-react"
 import { useRef } from "react"
 import { getLinkedValue } from "../../commands/links"
 import type { CommandField } from "../../commands/types"
@@ -152,9 +153,12 @@ export const PathField = ({
             onClick={handleBrowse}
             title="Browse folders"
             aria-label="Browse folders"
-            className="shrink-0 text-xs bg-intent-neutral-surface hover:bg-intent-neutral-surface-hover text-intent-neutral-content rounded px-1.5 py-0.5 border border-intent-neutral-border focus:outline-none focus:border-border-focus cursor-pointer"
+            className="inline-flex items-center justify-center shrink-0 text-xs bg-intent-neutral-surface hover:bg-intent-neutral-surface-hover text-intent-neutral-content rounded px-1.5 py-0.5 border border-intent-neutral-border focus:outline-none focus:border-border-focus cursor-pointer"
           >
-            📁
+            <FolderOpen
+              aria-hidden="true"
+              className="size-3.5"
+            />
           </button>
           <LinkPicker
             stepId={step.id}

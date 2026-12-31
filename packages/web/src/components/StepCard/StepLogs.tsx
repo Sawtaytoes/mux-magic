@@ -4,6 +4,7 @@ import {
   LogViewer,
 } from "@charcuterie/ui"
 import { useAtomValue } from "jotai"
+import { Check, Clipboard, X } from "lucide-react"
 import { useState } from "react"
 
 import { getLogEntriesAtom } from "../../state/logEntriesAtom"
@@ -39,9 +40,9 @@ type Props = {
 
 export const StepLogs = ({ jobId }: Props) => {
   const entries = useAtomValue(getLogEntriesAtom(jobId))
-  const [copyLabel, setCopyLabel] = useState<
-    "Copy logs" | "✓ Copied" | "✗ Failed"
-  >("Copy logs")
+  const [copyStatus, setCopyStatus] = useState<
+    "idle" | "copied" | "failed"
+  >("idle")
 
   if (entries.length === 0) {
     return null
@@ -53,14 +54,30 @@ export const StepLogs = ({ jobId }: Props) => {
       .join("\n")
     try {
       await navigator.clipboard.writeText(text)
-      setCopyLabel("✓ Copied")
+      setCopyStatus("copied")
     } catch {
-      setCopyLabel("✗ Failed")
+      setCopyStatus("failed")
     }
     setTimeout(() => {
-      setCopyLabel("Copy logs")
+      setCopyStatus("idle")
     }, 1500)
   }
+
+  const copyLabel =
+    copyStatus === "copied"
+      ? "Copied"
+      : copyStatus === "failed"
+        ? "Failed"
+        : "Copy logs"
+
+  const copyIcon =
+    copyStatus === "copied" ? (
+      <Check aria-hidden="true" className="size-3" />
+    ) : copyStatus === "failed" ? (
+      <X aria-hidden="true" className="size-3" />
+    ) : (
+      <Clipboard aria-hidden="true" className="size-3" />
+    )
 
   return (
     <Accordion
@@ -75,6 +92,7 @@ export const StepLogs = ({ jobId }: Props) => {
               */}
               <div className="flex justify-end">
                 <Button
+                  iconStart={copyIcon}
                   intent="neutral"
                   appearance="soft"
                   size="sm"
@@ -82,7 +100,7 @@ export const StepLogs = ({ jobId }: Props) => {
                   onClick={() => void handleCopy()}
                   title="Copy all log lines to clipboard"
                 >
-                  📋 {copyLabel}
+                  {copyLabel}
                 </Button>
               </div>
 

@@ -10,6 +10,16 @@ import {
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 import { useAtomValue, useSetAtom } from "jotai"
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  Menu,
+  Play,
+  Square,
+  X,
+} from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 // Single source of truth — the picker's tag ordering must match the
 // canonical list in commands.ts so new tags (e.g. "Flow Control") flow
@@ -341,9 +351,10 @@ export const StepCard = ({
               }
               data-cmd-picker-trigger
               iconEnd={
-                <span className="text-content-secondary shrink-0">
-                  ▾
-                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-3.5 text-content-secondary shrink-0"
+                />
               }
               // A floor, not `min-w-0`. The trigger is the only flex-grow
               // item in this header row, so with a zero floor it absorbed
@@ -412,7 +423,7 @@ export const StepCard = ({
           label="Step actions"
           className="step-hamburger-btn leading-none"
         >
-          ≡
+          <Menu aria-hidden="true" className="size-3.5" />
         </IconButton>
         <div
           className={`step-actions${isActionsOpen ? " open" : ""} flex items-center gap-1`}
@@ -428,10 +439,13 @@ export const StepCard = ({
             className={`step-run-stop ${isThisStepRunning ? "is-running" : ""}`}
           >
             <span className="step-run-stop-icon step-run-stop-play">
-              ▶
+              <Play aria-hidden="true" className="size-3" />
             </span>
             <span className="step-run-stop-icon step-run-stop-stop">
-              ⏹
+              <Square
+                aria-hidden="true"
+                className="size-3"
+              />
             </span>
           </button>
           <IconButton
@@ -448,7 +462,10 @@ export const StepCard = ({
             isDisabled={isFirst}
             label="Move step up"
           >
-            ↑
+            <ArrowUp
+              aria-hidden="true"
+              className="size-3.5"
+            />
           </IconButton>
           <IconButton
             intent="neutral"
@@ -464,7 +481,10 @@ export const StepCard = ({
             isDisabled={isLast}
             label="Move step down"
           >
-            ↓
+            <ArrowDown
+              aria-hidden="true"
+              className="size-3.5"
+            />
           </IconButton>
           {step.command && (
             <IconButton
@@ -479,7 +499,14 @@ export const StepCard = ({
               title="Copy this step's YAML"
               label="Copy this step's YAML"
             >
-              {isCopied ? "✓" : <CopyIcon />}
+              {isCopied ? (
+                <Check
+                  aria-hidden="true"
+                  className="size-3.5"
+                />
+              ) : (
+                <CopyIcon />
+              )}
             </IconButton>
           )}
           <IconButton
@@ -492,7 +519,7 @@ export const StepCard = ({
             title="Remove this step"
             label="Remove this step"
           >
-            ✕
+            <X aria-hidden="true" className="size-3.5" />
           </IconButton>
         </div>
       </div>

@@ -5,6 +5,12 @@ import {
   useAdaptiveColumns,
 } from "@charcuterie/ui"
 import { useAtomValue } from "jotai"
+import {
+  ArrowUpRight,
+  History,
+  Pause,
+  Workflow,
+} from "lucide-react"
 
 import { JobCard } from "../../components/JobCard/JobCard"
 import { jobsAtom } from "../../state/jobsAtom"
@@ -97,10 +103,18 @@ export const JobsList = () => {
         <EmptyState
           action={
             <UnstyledLink
-              className="text-intent-accent-content hover:text-intent-accent-content text-sm"
+              className="inline-flex items-center gap-1 text-intent-accent-content hover:text-intent-accent-content text-sm"
               href="/builder"
             >
-              Sequence Builder ↗
+              <Workflow
+                aria-hidden="true"
+                className="size-3.5"
+              />
+              <span>Sequence Builder</span>
+              <ArrowUpRight
+                aria-hidden="true"
+                className="size-3.5"
+              />
             </UnstyledLink>
           }
           description={
@@ -110,12 +124,19 @@ export const JobsList = () => {
           }
           heading="Nothing to show"
           headingLevel={2}
+          icon={
+            <History
+              aria-hidden="true"
+              className="size-6"
+            />
+          }
         />
       )}
       {pausedJobs.length > 0 && (
         <section>
           <h2 className="text-sm font-semibold text-intent-warning-content mb-3 flex items-center gap-2">
-            ⏸ Paused Jobs ({pausedJobs.length})
+            <Pause aria-hidden="true" className="size-4" />
+            <span>Paused Jobs ({pausedJobs.length})</span>
             <span className="font-normal text-intent-warning-content text-xs">
               — awaiting input
             </span>

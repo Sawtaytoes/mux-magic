@@ -1,4 +1,10 @@
 import { UnstyledLink } from "@charcuterie/ui"
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowUpRight,
+  Workflow,
+} from "lucide-react"
 
 import { JobStatusFilter } from "../../components/JobStatusFilter/JobStatusFilter"
 import { StatusBar } from "../../components/StatusBar/StatusBar"
@@ -24,25 +30,45 @@ export const JobsPage = () => {
   return (
     <main className="px-4 py-6 space-y-4">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">
+        <h1 className="flex flex-wrap items-center gap-3 text-xl font-semibold">
           <UnstyledLink
             href="/"
-            className="text-sm font-normal text-content-secondary hover:text-content-secondary me-3"
+            className="inline-flex items-center gap-1 text-sm font-normal text-content-secondary hover:text-content-secondary"
           >
-            ← Tools
+            <ArrowLeft
+              aria-hidden="true"
+              className="size-3.5"
+            />
+            <span>Tools</span>
           </UnstyledLink>
-          Jobs{" "}
+          <span>Jobs</span>
           <UnstyledLink
             href="/builder"
-            className="text-sm font-normal text-intent-accent-content hover:text-intent-accent-content ms-3"
+            className="inline-flex items-center gap-1 text-sm font-normal text-intent-accent-content hover:text-intent-accent-content"
           >
-            Sequence Builder ↗
+            <Workflow
+              aria-hidden="true"
+              className="size-3.5"
+            />
+            <span>Sequence Builder</span>
+            <ArrowUpRight
+              aria-hidden="true"
+              className="size-3"
+            />
           </UnstyledLink>
           <UnstyledLink
             href="/errors"
-            className="text-sm font-normal text-content-secondary hover:text-content-secondary ms-3"
+            className="inline-flex items-center gap-1 text-sm font-normal text-content-secondary hover:text-content-secondary"
           >
-            Errors ↗
+            <AlertTriangle
+              aria-hidden="true"
+              className="size-3.5"
+            />
+            <span>Errors</span>
+            <ArrowUpRight
+              aria-hidden="true"
+              className="size-3"
+            />
           </UnstyledLink>
         </h1>
         <StatusBar />

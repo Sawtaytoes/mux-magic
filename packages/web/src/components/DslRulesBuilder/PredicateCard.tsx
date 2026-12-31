@@ -1,4 +1,5 @@
 import { Button } from "@charcuterie/ui"
+import { X } from "lucide-react"
 import { useState } from "react"
 import { isPlainObject } from "./clauseUtils"
 import { PredicateEntryRow } from "./PredicateEntryRow"
@@ -57,6 +58,9 @@ export const PredicateCard = ({
         />
         {!isReadOnly && (
           <Button
+            iconStart={
+              <X aria-hidden="true" className="size-3.5" />
+            }
             intent="danger"
             appearance="ghost"
             size="sm"
@@ -70,7 +74,7 @@ export const PredicateCard = ({
               )
             }}
           >
-            ✕ Remove
+            Remove
           </Button>
         )}
       </div>

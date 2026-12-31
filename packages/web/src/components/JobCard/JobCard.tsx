@@ -1,5 +1,6 @@
 import { Accordion } from "@charcuterie/ui"
 import { useAtomValue } from "jotai"
+import { Pencil } from "lucide-react"
 
 import { buildBuilderUrl } from "../../jobs/buildBuilderUrl"
 import { commandLabel } from "../../jobs/commandLabels"
@@ -246,9 +247,14 @@ export const JobCard = ({ job }: JobCardProps) => {
           href={buildBuilderUrl(job)}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs text-intent-accent-content hover:underline"
+          className="inline-flex items-center gap-1 text-xs text-intent-accent-content hover:underline"
         >
-          ✎ Open in Sequence Builder
+          <Pencil
+            aria-hidden="true"
+            size={13}
+            strokeWidth={2}
+          />
+          Open in Sequence Builder
         </a>
         {job.status === "running" && (
           <CancelJobButton jobId={job.id} />

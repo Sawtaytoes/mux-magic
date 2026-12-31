@@ -1,5 +1,6 @@
 import type { ListboxItem } from "@charcuterie/ui"
 import { Combobox } from "@charcuterie/ui"
+import { ChevronDown } from "lucide-react"
 import { useState } from "react"
 import type { CommandField } from "../../commands/types"
 import { useBuilderActions } from "../../hooks/useBuilderActions"
@@ -66,9 +67,10 @@ export const EnumField = ({
       <span className="flex-1 min-w-0 truncate">
         {triggerLabel}
       </span>
-      <span className="text-content-secondary shrink-0">
-        ▾
-      </span>
+      <ChevronDown
+        aria-hidden="true"
+        className="size-3.5 text-content-secondary shrink-0"
+      />
     </button>
   )
 

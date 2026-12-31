@@ -1,5 +1,6 @@
 import { IconButton } from "@charcuterie/ui"
 import { useAtom } from "jotai"
+import { X } from "lucide-react"
 import { useEffect } from "react"
 import { streamUrl } from "../../streamUrl"
 import { audioPreviewModalAtom } from "./audioPreviewModalAtom"
@@ -63,7 +64,7 @@ export const AudioPreviewModal = () => {
             className="ms-1"
             onClick={onClose}
           >
-            ✕
+            <X aria-hidden="true" className="size-4" />
           </IconButton>
         </div>
         <div className="p-4 bg-surface-sunken">

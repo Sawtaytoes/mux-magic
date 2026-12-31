@@ -1,4 +1,15 @@
 import { Badge } from "@charcuterie/ui"
+import {
+  Ban,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  LogOut,
+  Pause,
+  SkipForward,
+  XCircle,
+} from "lucide-react"
+import type { ReactNode } from "react"
 
 interface StatusBadgeProps {
   status: string
@@ -37,6 +48,50 @@ const statusIntentMap: Record<string, StatusIntent> = {
   exited: "info",
 }
 
+export const getStatusIcon = (
+  status: string,
+): ReactNode => {
+  switch (status) {
+    case "pending":
+      return <Clock aria-hidden="true" className="size-3" />
+    case "running":
+      return (
+        <Loader2
+          aria-hidden="true"
+          className="size-3 animate-spin"
+        />
+      )
+    case "paused":
+      return <Pause aria-hidden="true" className="size-3" />
+    case "completed":
+      return (
+        <CheckCircle2
+          aria-hidden="true"
+          className="size-3"
+        />
+      )
+    case "failed":
+      return (
+        <XCircle aria-hidden="true" className="size-3" />
+      )
+    case "cancelled":
+      return <Ban aria-hidden="true" className="size-3" />
+    case "skipped":
+      return (
+        <SkipForward
+          aria-hidden="true"
+          className="size-3"
+        />
+      )
+    case "exited":
+      return (
+        <LogOut aria-hidden="true" className="size-3" />
+      )
+    default:
+      return null
+  }
+}
+
 /**
  * The intent a status paints with — the same answer the badge
  * uses, exported so the jobs filter can tint a chip per status
@@ -52,6 +107,7 @@ export const StatusBadge = ({
   const intent = getStatusIntent(status)
   return (
     <Badge
+      icon={getStatusIcon(status)}
       intent={intent}
       appearance="soft"
       size="sm"

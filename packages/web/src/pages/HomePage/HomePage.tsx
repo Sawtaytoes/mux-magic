@@ -1,51 +1,18 @@
 import type { ActionTileItem } from "@charcuterie/ui"
 import { ActionTiles } from "@charcuterie/ui"
+import { History, Workflow } from "lucide-react"
 
 import { usePageTitle } from "../../hooks/usePageTitle"
 
-// Inline SVG module constants, matching the pattern PageHeader already
-// uses for its collapse/expand glyphs — these two are used once each and
-// don't warrant standalone icon components.
-//
-// Neither states a colour any more. `ActionTiles` paints the glyph in
-// the tile's own hue, so a `text-intent-*-content` here would fight it
-// and win, and the two tiles would go back to being the same two
-// colours forever no matter how many are added.
+// Lucide icons for the HomePage tool tiles. Neither states a colour so
+// `ActionTiles` paints each glyph in the tile's own hue.
 
 const builderIcon = (
-  <svg
-    aria-hidden="true"
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className="w-7 h-7"
-  >
-    <rect x="3" y="4" width="7" height="6" rx="1.5" />
-    <rect x="14" y="14" width="7" height="6" rx="1.5" />
-    <path d="M10 7h3.5a2 2 0 0 1 2 2v5" />
-  </svg>
+  <Workflow aria-hidden="true" className="w-7 h-7" />
 )
 
 const jobsIcon = (
-  <svg
-    aria-hidden="true"
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className="w-7 h-7"
-  >
-    <path d="M12 8v4l2.5 2.5" />
-    <path d="M3.5 12a8.5 8.5 0 1 0 2.2-5.7" />
-    <path d="M3 4v3.5h3.5" />
-  </svg>
+  <History aria-hidden="true" className="w-7 h-7" />
 )
 
 const TOOL_ITEMS: ActionTileItem[] = [

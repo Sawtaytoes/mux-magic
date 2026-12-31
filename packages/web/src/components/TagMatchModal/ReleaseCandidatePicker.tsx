@@ -1,5 +1,6 @@
 import type { ListboxItem } from "@charcuterie/ui"
 import { Combobox, Listbox } from "@charcuterie/ui"
+import { ChevronDown } from "lucide-react"
 import { useState } from "react"
 import {
   FILE_LOOKUP_THRESHOLD,
@@ -164,12 +165,10 @@ export const ReleaseCandidatePicker = ({
           </span>
         ) : null}
       </span>
-      <span
-        aria-hidden
-        className="shrink-0 text-[10px] text-content-secondary"
-      >
-        ▾
-      </span>
+      <ChevronDown
+        aria-hidden="true"
+        className="size-3.5 shrink-0 text-content-secondary"
+      />
     </button>
   )
 

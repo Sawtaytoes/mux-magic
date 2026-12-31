@@ -8,6 +8,15 @@ import {
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
 import { useAtomValue, useSetAtom } from "jotai"
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ClipboardPaste,
+  Play,
+  Plus,
+  X,
+} from "lucide-react"
 import { useState } from "react"
 import { useBuilderActions } from "../../hooks/useBuilderActions"
 import { CollapseChevron } from "../../icons/CollapseChevron/CollapseChevron"
@@ -221,13 +230,22 @@ export const GroupCard = ({
             if (newId) scrollToStep(newId)
           }}
           title="Add a step inside this group"
+          iconStart={
+            <Plus aria-hidden="true" className="size-3" />
+          }
           className="text-[10px]"
         >
-          + Step
+          Step
         </Button>
         <Button
           intent="neutral"
           appearance="outline"
+          iconStart={
+            <ClipboardPaste
+              aria-hidden="true"
+              className="size-3"
+            />
+          }
           size="sm"
           onClick={() => {
             // pasteCardAt is async (reads clipboard first) and now
@@ -238,7 +256,7 @@ export const GroupCard = ({
           title="Paste a copied step into this group"
           className="text-[10px]"
         >
-          📋 Paste
+          Paste
         </Button>
         <IconButton
           intent="neutral"
@@ -251,7 +269,10 @@ export const GroupCard = ({
           title="Move group up"
           isDisabled={isFirst}
         >
-          ↑
+          <ArrowUp
+            aria-hidden="true"
+            className="size-3.5"
+          />
         </IconButton>
         <IconButton
           intent="neutral"
@@ -264,7 +285,10 @@ export const GroupCard = ({
           title="Move group down"
           isDisabled={isLast}
         >
-          ↓
+          <ArrowDown
+            aria-hidden="true"
+            className="size-3.5"
+          />
         </IconButton>
         <IconButton
           intent={isCopied ? "success" : "neutral"}
@@ -278,11 +302,21 @@ export const GroupCard = ({
           label="Copy this group's YAML"
           title="Copy this group's YAML"
         >
-          {isCopied ? "✓" : <CopyIcon />}
+          {isCopied ? (
+            <Check
+              aria-hidden="true"
+              className="size-3.5"
+            />
+          ) : (
+            <CopyIcon />
+          )}
         </IconButton>
         <Button
           intent="success"
           appearance="outline"
+          iconStart={
+            <Play aria-hidden="true" className="size-3" />
+          }
           size="sm"
           onClick={() => runGroup(group.id)}
           isDisabled={
@@ -297,7 +331,7 @@ export const GroupCard = ({
           }
           className="text-[10px]"
         >
-          ▶ Run
+          Run
         </Button>
         <IconButton
           intent="danger"
@@ -309,7 +343,7 @@ export const GroupCard = ({
           label="Remove this group (its inner steps go too)"
           title="Remove this group (its inner steps go too)"
         >
-          ✕
+          <X aria-hidden="true" className="size-3.5" />
         </IconButton>
       </div>
       {!group.isCollapsed && (

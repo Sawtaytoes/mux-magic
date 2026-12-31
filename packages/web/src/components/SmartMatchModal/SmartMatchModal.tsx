@@ -1,5 +1,6 @@
 import { Button, IconButton, Picker } from "@charcuterie/ui"
 import { useAtom, useSetAtom } from "jotai"
+import { Play, X } from "lucide-react"
 import { useState } from "react"
 import { apiBase } from "../../apiBase"
 import { videoPreviewModalAtom } from "../../components/VideoPreviewModal/videoPreviewModalAtom"
@@ -600,7 +601,7 @@ export const SmartMatchModal = () => {
             size="sm"
             onClick={close}
           >
-            ✕
+            <X aria-hidden="true" className="size-4" />
           </IconButton>
         </div>
 
@@ -728,7 +729,10 @@ export const SmartMatchModal = () => {
                           })
                         }
                       >
-                        ▶
+                        <Play
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />
                       </IconButton>
                     </td>
                     <td className="px-2 py-1.5 align-top">

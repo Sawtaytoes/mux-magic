@@ -1,3 +1,5 @@
+import { X } from "lucide-react"
+
 type TagItem = {
   key: string
   label: React.ReactNode
@@ -57,7 +59,7 @@ export const TagInputBase = ({
               onClick={() => onRemove(tag.key)}
               className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded leading-none text-content-secondary hover:bg-intent-danger-surface hover:text-intent-danger-content cursor-pointer"
             >
-              ✕
+              <X aria-hidden="true" className="size-3" />
             </button>
           </span>
         ))}

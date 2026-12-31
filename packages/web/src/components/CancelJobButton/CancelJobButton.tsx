@@ -1,4 +1,5 @@
 import { Button } from "@charcuterie/ui"
+import { Square } from "lucide-react"
 import { useState } from "react"
 import { apiBase } from "../../apiBase"
 
@@ -22,6 +23,9 @@ export const CancelJobButton = ({
 
   return (
     <Button
+      iconStart={
+        <Square aria-hidden="true" className="size-3.5" />
+      }
       intent="danger"
       appearance="soft"
       size="sm"
@@ -29,7 +33,7 @@ export const CancelJobButton = ({
       isDisabled={isDisabled}
       title={`Cancel this job (DELETE /jobs/${jobId})`}
     >
-      ⏹ Cancel
+      Cancel
     </Button>
   )
 }

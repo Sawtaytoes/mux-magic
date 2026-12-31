@@ -1,5 +1,6 @@
 import { Button, IconButton } from "@charcuterie/ui"
 import { useSetAtom } from "jotai"
+import { Folder, FolderOpen, X } from "lucide-react"
 import type { CommandField } from "../../commands/types"
 import { fileExplorerAtom } from "../../components/FileExplorerModal/fileExplorerAtom"
 import { useBuilderActions } from "../../hooks/useBuilderActions"
@@ -50,7 +51,11 @@ export const FolderMultiSelectField = ({
             key={folder}
             className="inline-flex items-center gap-1 bg-surface-sunken text-content-primary text-xs rounded px-1.5 py-0.5 font-mono"
           >
-            📁 {folder}
+            <Folder
+              aria-hidden="true"
+              className="size-3.5 shrink-0"
+            />
+            {folder}
             <IconButton
               label={`Remove ${folder}`}
               title={`Remove ${folder}`}
@@ -60,18 +65,24 @@ export const FolderMultiSelectField = ({
               onClick={() => removeFolder(folder)}
               className="leading-none"
             >
-              ✕
+              <X aria-hidden="true" className="size-3" />
             </IconButton>
           </span>
         ))}
       </div>
       <Button
+        iconStart={
+          <FolderOpen
+            aria-hidden="true"
+            className="size-3.5"
+          />
+        }
         intent="neutral"
         appearance="soft"
         size="sm"
         onClick={handleBrowse}
       >
-        📁 Browse folders…
+        Browse folders…
       </Button>
     </CommandFieldGroup>
   )

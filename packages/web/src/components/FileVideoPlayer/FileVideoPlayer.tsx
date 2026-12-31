@@ -1,5 +1,12 @@
 import { Button, IconButton } from "@charcuterie/ui"
 import {
+  Check,
+  Clipboard,
+  ExternalLink,
+  Loader2,
+  X,
+} from "lucide-react"
+import {
   useCallback,
   useEffect,
   useRef,
@@ -353,10 +360,12 @@ export const FileVideoPlayer = ({
     isFfmpegTranscodeEnabled,
     setIsFfmpegTranscodeEnabled,
   ] = useState<boolean | null>(null)
-  const [copyLabel, setCopyLabel] = useState("📋 Copy path")
-  const [openLabel, setOpenLabel] = useState(
-    "⬡ Open in player",
-  )
+  const [copyStatus, setCopyStatus] = useState<
+    "idle" | "copied"
+  >("idle")
+  const [openStatus, setOpenStatus] = useState<
+    "idle" | "launching" | "launched" | "failed"
+  >("idle")
 
   const clearMse = useCallback(() => {
     mseCleanupRef.current?.()
@@ -511,17 +520,17 @@ export const FileVideoPlayer = ({
     if (!path) return
     try {
       await navigator.clipboard.writeText(path)
-      setCopyLabel("✓ Copied")
+      setCopyStatus("copied")
     } catch {
       window.prompt("Copy this path manually:", path)
       return
     }
-    setTimeout(() => setCopyLabel("📋 Copy path"), 1200)
+    setTimeout(() => setCopyStatus("idle"), 1200)
   }
 
   const handleOpenExternal = async () => {
     if (!path) return
-    setOpenLabel("⏳ Launching…")
+    setOpenStatus("launching")
     try {
       const resp = await fetch(
         `${apiBase}/files/open-external`,
@@ -535,11 +544,11 @@ export const FileVideoPlayer = ({
         isOk: boolean
         error?: string
       }
-      setOpenLabel(data.isOk ? "✓ Launched" : "✗ Failed")
+      setOpenStatus(data.isOk ? "launched" : "failed")
     } catch {
-      setOpenLabel("✗ Failed")
+      setOpenStatus("failed")
     }
-    setTimeout(() => setOpenLabel("⬡ Open in player"), 1500)
+    setTimeout(() => setOpenStatus("idle"), 1500)
   }
 
   if (!path) return null
@@ -575,23 +584,67 @@ export const FileVideoPlayer = ({
             </span>
           )}
           <Button
+            iconStart={
+              copyStatus === "copied" ? (
+                <Check
+                  aria-hidden="true"
+                  className="size-3.5"
+                />
+              ) : (
+                <Clipboard
+                  aria-hidden="true"
+                  className="size-3.5"
+                />
+              )
+            }
             id="video-modal-copy-path"
             intent="neutral"
             appearance="outline"
             size="sm"
             onClick={() => void handleCopyPath()}
           >
-            {copyLabel}
+            {copyStatus === "copied"
+              ? "Copied"
+              : "Copy path"}
           </Button>
           {!isContainerized && (
             <Button
+              iconStart={
+                openStatus === "launching" ? (
+                  <Loader2
+                    aria-hidden="true"
+                    className="size-3.5 animate-spin"
+                  />
+                ) : openStatus === "launched" ? (
+                  <Check
+                    aria-hidden="true"
+                    className="size-3.5"
+                  />
+                ) : openStatus === "failed" ? (
+                  <X
+                    aria-hidden="true"
+                    className="size-3.5"
+                  />
+                ) : (
+                  <ExternalLink
+                    aria-hidden="true"
+                    className="size-3.5"
+                  />
+                )
+              }
               id="video-modal-open-external"
               intent="neutral"
               appearance="outline"
               size="sm"
               onClick={() => void handleOpenExternal()}
             >
-              {openLabel}
+              {openStatus === "launching"
+                ? "Launching…"
+                : openStatus === "launched"
+                  ? "Launched"
+                  : openStatus === "failed"
+                    ? "Failed"
+                    : "Open in player"}
             </Button>
           )}
           <IconButton
@@ -603,7 +656,7 @@ export const FileVideoPlayer = ({
             className="ms-1"
             onClick={onClose}
           >
-            ✕
+            <X aria-hidden="true" className="size-4" />
           </IconButton>
         </div>
         <video

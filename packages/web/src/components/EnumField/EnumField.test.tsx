@@ -75,7 +75,8 @@ describe("EnumField — trigger", () => {
 
     renderWithJotai(step, episodeTypeField)
 
-    expect(screen.getByText("▾")).toBeInTheDocument()
+    const button = screen.getByRole("button")
+    expect(button.querySelector("svg")).toBeInTheDocument()
   })
 
   test("uses field label component", () => {
