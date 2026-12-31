@@ -45,7 +45,7 @@ overrides:
   "brace-expansion@^5.0.5": "^5.0.9"
   "node-taglib-sharp>uuid": "11.1.1"
 patchedDependencies:
-  "domutils@4.1.2": "patches/domutils@4.1.2.patch"
+  "domutils@4.1.2": ".yarn/patches/domutils@4.1.2.patch"
   "mal-scraper@2.13.2": ".yarn/patches/mal-scraper-npm-2.13.2-36efb47931.patch"
   "braces@3.0.3": ".yarn/patches/braces-npm-3.0.3-582c14023c.patch"
   "http-cache-semantics@4.3.0": ".yarn/patches/http-cache-semantics-npm-4.3.0-ee45f76976.patch"
