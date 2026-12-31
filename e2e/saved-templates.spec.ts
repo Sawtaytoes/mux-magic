@@ -62,7 +62,7 @@ test.describe("Saved Templates sidebar", () => {
     // comment "# No steps yet" for an empty sequence, which the server's
     // validator (correctly) rejects as not a valid template body.
     await page
-      .getByRole("button", { name: "➕ Step" })
+      .getByRole("button", { name: "Step", exact: true })
       .first()
       .click()
 

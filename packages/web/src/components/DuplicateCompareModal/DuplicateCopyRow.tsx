@@ -1,4 +1,5 @@
-import { Button } from "@charcuterie/ui"
+import { IconButton } from "@charcuterie/ui"
+import { Play } from "lucide-react"
 
 import {
   type DuplicateCopy,
@@ -48,14 +49,15 @@ export const DuplicateCopyRow = ({
     <span className="text-content-secondary">
       {formatQuality(copy.info)}
     </span>
-    <Button
+    <IconButton
       intent="neutral"
       appearance="soft"
       size="sm"
       onClick={onPlay}
+      label="Listen before deciding"
       title="Listen before deciding"
     >
-      ▶
-    </Button>
+      <Play aria-hidden="true" className="size-3.5" />
+    </IconButton>
   </div>
 )

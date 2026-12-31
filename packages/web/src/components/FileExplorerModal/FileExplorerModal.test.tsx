@@ -507,7 +507,7 @@ describe("FileExplorerModal", () => {
     fetchSpy.mockRestore()
   })
 
-  test("icon column shows 🎵/🖼️/🎬/📄 for audio/image/video/other rows", async () => {
+  test("icon column shows Lucide file-kind icons for audio/image/video/other rows", async () => {
     const fetchSpy = mockListing([
       {
         name: "song.flac",
@@ -536,12 +536,30 @@ describe("FileExplorerModal", () => {
       pickerOnSelect: null,
     })
     renderWithStore(store)
+    const audioRow = (
+      await screen.findByText("song.flac")
+    ).closest("tr")
     expect(
-      await screen.findByText(/🎵 song\.flac/),
-    ).toBeVisible()
-    expect(screen.getByText(/🖼️ cover\.jpg/)).toBeVisible()
-    expect(screen.getByText(/🎬 movie\.mkv/)).toBeVisible()
-    expect(screen.getByText(/📄 notes\.txt/)).toBeVisible()
+      audioRow?.querySelector('[data-file-kind="audio"]'),
+    ).toBeTruthy()
+    const imageRow = screen
+      .getByText("cover.jpg")
+      .closest("tr")
+    expect(
+      imageRow?.querySelector('[data-file-kind="image"]'),
+    ).toBeTruthy()
+    const videoRow = screen
+      .getByText("movie.mkv")
+      .closest("tr")
+    expect(
+      videoRow?.querySelector('[data-file-kind="video"]'),
+    ).toBeTruthy()
+    const fileRow = screen
+      .getByText("notes.txt")
+      .closest("tr")
+    expect(
+      fileRow?.querySelector('[data-file-kind="file"]'),
+    ).toBeTruthy()
     fetchSpy.mockRestore()
   })
 

@@ -38,7 +38,7 @@ test.describe("Step controls — play/stop", () => {
 
     // Add an empty step (no command).
     await page
-      .getByRole("button", { name: "➕ Step" })
+      .getByRole("button", { name: "Step", exact: true })
       .last()
       .click()
 

@@ -1,4 +1,5 @@
 import { Button } from "@charcuterie/ui"
+import { Check, Clipboard } from "lucide-react"
 import { useState } from "react"
 
 export const CopyTextButton = ({
@@ -22,13 +23,23 @@ export const CopyTextButton = ({
 
   return (
     <Button
+      iconStart={
+        isCopied ? (
+          <Check aria-hidden="true" className="size-3.5" />
+        ) : (
+          <Clipboard
+            aria-hidden="true"
+            className="size-3.5"
+          />
+        )
+      }
       intent="neutral"
       appearance="ghost"
       size="sm"
       onClick={handleClick}
       className="ms-2 shrink-0"
     >
-      {isCopied ? "✓ Copied" : "📋 Copy"}
+      {isCopied ? "Copied" : "Copy"}
     </Button>
   )
 }

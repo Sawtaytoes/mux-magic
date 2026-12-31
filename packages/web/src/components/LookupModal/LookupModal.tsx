@@ -1,5 +1,6 @@
 import { Button, IconButton } from "@charcuterie/ui"
 import { useAtom } from "jotai"
+import { ArrowLeft, X } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { lookupModalAtom } from "../../components/LookupModal/lookupModalAtom"
 import type {
@@ -122,6 +123,12 @@ export const LookupModal = () => {
           <div className="flex items-center gap-2 px-4 py-3 border-b border-border-default shrink-0">
             {isGoBackPossible && (
               <Button
+                iconStart={
+                  <ArrowLeft
+                    aria-hidden="true"
+                    className="size-3.5"
+                  />
+                }
                 id="lookup-back-btn"
                 intent="neutral"
                 appearance="outline"
@@ -129,7 +136,7 @@ export const LookupModal = () => {
                 onClick={goBack}
                 className="me-1"
               >
-                ← Back
+                Back
               </Button>
             )}
             <h2
@@ -146,7 +153,7 @@ export const LookupModal = () => {
               size="sm"
               onClick={close}
             >
-              ✕
+              <X aria-hidden="true" className="size-4" />
             </IconButton>
           </div>
 

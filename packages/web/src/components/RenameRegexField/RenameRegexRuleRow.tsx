@@ -1,4 +1,5 @@
 import { IconButton } from "@charcuterie/ui"
+import { ArrowDown, ArrowUp, X } from "lucide-react"
 import { useId } from "react"
 import {
   formatSlashLiteral,
@@ -94,7 +95,10 @@ export const RenameRegexRuleRow = ({
                 onMoveUp(ruleIndex)
               }}
             >
-              ↑
+              <ArrowUp
+                aria-hidden="true"
+                className="size-3.5"
+              />
             </IconButton>
             <IconButton
               label="Move rule down"
@@ -106,7 +110,10 @@ export const RenameRegexRuleRow = ({
                 onMoveDown(ruleIndex)
               }}
             >
-              ↓
+              <ArrowDown
+                aria-hidden="true"
+                className="size-3.5"
+              />
             </IconButton>
             <IconButton
               label="Delete rule"
@@ -117,7 +124,7 @@ export const RenameRegexRuleRow = ({
                 onDeleteRule(ruleIndex)
               }}
             >
-              ✕
+              <X aria-hidden="true" className="size-3.5" />
             </IconButton>
           </div>
         </div>

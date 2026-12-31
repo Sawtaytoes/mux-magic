@@ -1,4 +1,5 @@
 import { IconButton } from "@charcuterie/ui"
+import { ArrowDown, X } from "lucide-react"
 import { useState } from "react"
 import { AssFieldPicker } from "./AssFieldPicker"
 import { STYLE_FIELDS } from "./assFields"
@@ -72,8 +73,12 @@ export const StyleFieldRow = ({
           =
         </span>
         {isComputed ? (
-          <span className="flex-1 text-xs text-content-secondary italic">
-            computed from metadata ↓
+          <span className="inline-flex flex-1 items-center gap-1 text-xs text-content-secondary italic">
+            computed from metadata
+            <ArrowDown
+              aria-hidden="true"
+              className="size-3 shrink-0"
+            />
           </span>
         ) : (
           <input
@@ -132,7 +137,7 @@ export const StyleFieldRow = ({
               )
             }}
           >
-            ✕
+            <X aria-hidden="true" className="size-3.5" />
           </IconButton>
         )}
       </div>
