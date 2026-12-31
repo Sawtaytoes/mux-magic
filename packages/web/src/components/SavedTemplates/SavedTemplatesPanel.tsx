@@ -5,6 +5,7 @@ import {
   useSetAtom,
   useStore,
 } from "jotai"
+import { Save } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import {
   loadYamlFromText,
@@ -248,11 +249,14 @@ export const SavedTemplatesPanel = () => {
 
   return (
     <section aria-label="Saved Templates" className="mt-4">
-      <div className="flex items-center justify-between mb-2">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-semibold text-content-secondary uppercase tracking-wider">
           Saved Templates
         </h3>
         <Button
+          iconStart={
+            <Save aria-hidden="true" className="size-3.5" />
+          }
           intent="accent"
           appearance="solid"
           size="sm"

@@ -70,6 +70,7 @@ export const optimizeDepsInclude = [
   "jotai",
   "jotai/utils",
   "js-yaml",
+  "lucide-react",
   "react",
   "react-dom",
   "react-dom/client",

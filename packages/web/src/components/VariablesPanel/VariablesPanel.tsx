@@ -1,5 +1,6 @@
 import { Button, Menu } from "@charcuterie/ui"
 import { useAtomValue, useSetAtom } from "jotai"
+import { Plus } from "lucide-react"
 import { useState } from "react"
 
 import {
@@ -59,6 +60,12 @@ export const VariablesPanel = () => {
         trigger={
           <Button
             aria-label="Add variable"
+            iconStart={
+              <Plus
+                aria-hidden="true"
+                className="size-3.5"
+              />
+            }
             intent="neutral"
             appearance="outline"
             size="sm"
@@ -67,7 +74,7 @@ export const VariablesPanel = () => {
               setIsPickerOpen(true)
             }}
           >
-            + Add Variable
+            Add Variable
           </Button>
         }
       />

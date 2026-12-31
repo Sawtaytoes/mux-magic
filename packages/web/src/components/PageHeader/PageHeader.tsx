@@ -5,6 +5,23 @@ import {
   UnstyledLink,
 } from "@charcuterie/ui"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
+import {
+  ArrowUpRight,
+  Braces,
+  Check,
+  ChevronsDown,
+  Code2,
+  Copy,
+  EllipsisVertical,
+  FilePlus2,
+  History,
+  Menu,
+  Play,
+  Redo2,
+  Server,
+  Undo2,
+  Upload,
+} from "lucide-react"
 import { useEffect, useState } from "react"
 import { editVariablesModalOpenAtom } from "../../components/EditVariablesModal/editVariablesModalOpenAtom"
 import {
@@ -42,35 +59,17 @@ const toggleMenu = (
 // glyphs without duplicating ~25 lines of SVG markup per button.
 
 const collapseAllIcon = (
-  <svg
+  <ChevronsDown
     aria-hidden="true"
-    viewBox="0 0 20 20"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
     className="w-3.5 h-3.5 -rotate-90"
-  >
-    <polyline points="5,5 10,10 15,5" />
-    <polyline points="5,11 10,16 15,11" />
-  </svg>
+  />
 )
 
 const expandAllIcon = (
-  <svg
+  <ChevronsDown
     aria-hidden="true"
-    viewBox="0 0 20 20"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2.5"
-    strokeLinecap="round"
-    strokeLinejoin="round"
     className="w-3.5 h-3.5"
-  >
-    <polyline points="5,5 10,10 15,5" />
-    <polyline points="5,11 10,16 15,11" />
-  </svg>
+  />
 )
 
 // ─── PageHeader ───────────────────────────────────────────────────────────────
@@ -188,21 +187,7 @@ export const PageHeader = () => {
             setOpenMenu((prev) => toggleMenu(prev, "nav"))
           }
         >
-          <svg
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="w-4 h-4"
-          >
-            <path d="M4 6h16" />
-            <path d="M4 12h16" />
-            <path d="M4 18h16" />
-          </svg>
+          <Menu aria-hidden="true" className="w-4 h-4" />
         </IconButton>
 
         {/* Title */}
@@ -265,6 +250,12 @@ export const PageHeader = () => {
             <Button
               intent="neutral"
               appearance="soft"
+              iconStart={
+                <FilePlus2
+                  aria-hidden="true"
+                  className="size-3.5"
+                />
+              }
               size="sm"
               onClick={() => {
                 actions.startNew()
@@ -279,9 +270,17 @@ export const PageHeader = () => {
           <div className="page-menu-group">
             <UnstyledLink
               href="/jobs"
-              className="text-xs text-content-secondary hover:text-content-primary"
+              className="inline-flex items-center gap-1 text-xs text-content-secondary hover:text-content-primary"
             >
-              Jobs ↗
+              <History
+                aria-hidden="true"
+                className="size-3.5"
+              />
+              <span>Jobs</span>
+              <ArrowUpRight
+                aria-hidden="true"
+                className="size-3"
+              />
             </UnstyledLink>
           </div>
         </div>
@@ -301,6 +300,12 @@ export const PageHeader = () => {
             id="variables-btn"
             intent="neutral"
             appearance="soft"
+            iconStart={
+              <Braces
+                aria-hidden="true"
+                className="size-3.5"
+              />
+            }
             size="sm"
             onClick={() => setEditVariablesModalOpen(true)}
             title="Edit sequence variables"
@@ -320,7 +325,7 @@ export const PageHeader = () => {
             title="Undo (Ctrl+Z)"
             isDisabled={!isUndoPossible}
           >
-            ↶
+            <Undo2 aria-hidden="true" className="w-4 h-4" />
           </IconButton>
           <IconButton
             id="redo-btn"
@@ -332,7 +337,7 @@ export const PageHeader = () => {
             title="Redo (Ctrl+Y / Ctrl+Shift+Z)"
             isDisabled={!isRedoPossible}
           >
-            ↷
+            <Redo2 aria-hidden="true" className="w-4 h-4" />
           </IconButton>
           <span className="w-px h-4 bg-border-default mx-0.5" />
           <IconButton
@@ -371,6 +376,12 @@ export const PageHeader = () => {
             <Button
               intent="neutral"
               appearance="soft"
+              iconStart={
+                <Braces
+                  aria-hidden="true"
+                  className="size-3.5"
+                />
+              }
               size="sm"
               onClick={() => {
                 setEditVariablesModalOpen(true)
@@ -390,7 +401,10 @@ export const PageHeader = () => {
                 title="Undo (Ctrl+Z)"
                 isDisabled={!isUndoPossible}
               >
-                ↶
+                <Undo2
+                  aria-hidden="true"
+                  className="w-4 h-4"
+                />
               </IconButton>
               <IconButton
                 label="Redo"
@@ -401,7 +415,10 @@ export const PageHeader = () => {
                 title="Redo (Ctrl+Y / Ctrl+Shift+Z)"
                 isDisabled={!isRedoPossible}
               >
-                ↷
+                <Redo2
+                  aria-hidden="true"
+                  className="w-4 h-4"
+                />
               </IconButton>
             </div>
             <div className="page-menu-row">
@@ -470,23 +487,35 @@ export const PageHeader = () => {
               id="run-btn"
               intent="success"
               appearance="solid"
+              iconStart={
+                <Play
+                  aria-hidden="true"
+                  className="size-3.5"
+                />
+              }
               size="sm"
               onClick={() => void actions.runSequence()}
               isDisabled={isRunning}
               title="Run each step in order from your browser (client-side). Parallel groups run serially; steps that chain a prior step's named output need Run on Server."
             >
-              ▶ Run Sequence
+              Run Sequence
             </Button>
             <Button
               id="run-api-btn"
               intent="info"
               appearance="solid"
+              iconStart={
+                <Server
+                  aria-hidden="true"
+                  className="size-3.5"
+                />
+              }
               size="sm"
               onClick={() => void actions.runViaApi()}
               isDisabled={isRunning}
               title="Run the whole sequence on the server as one umbrella job (POST /sequences/run). Honors parallel groups and named-output chaining between steps."
             >
-              ▶ Run on Server
+              Run on Server
             </Button>
           </div>
 
@@ -532,24 +561,15 @@ export const PageHeader = () => {
                 title="Load YAML"
               >
                 {isYamlPasted ? (
-                  <span className="text-xs font-bold">
-                    ✓
-                  </span>
-                ) : (
-                  <svg
+                  <Check
                     aria-hidden="true"
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
                     className="w-4 h-4"
-                  >
-                    <path d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5" />
-                    <path d="M16.5 7.5 12 3m0 0L7.5 7.5M12 3v13.5" />
-                  </svg>
+                  />
+                ) : (
+                  <Upload
+                    aria-hidden="true"
+                    className="w-4 h-4"
+                  />
                 )}
               </IconButton>
               {/* Copy YAML */}
@@ -572,31 +592,15 @@ export const PageHeader = () => {
                 title="Copy YAML"
               >
                 {isYamlCopied ? (
-                  <span className="text-xs font-bold">
-                    ✓
-                  </span>
-                ) : (
-                  <svg
+                  <Check
                     aria-hidden="true"
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
                     className="w-4 h-4"
-                  >
-                    <path d="M15.75 17.25v3a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5v-9a1.5 1.5 0 0 1 1.5-1.5H8.25" />
-                    <rect
-                      x="8.25"
-                      y="2.25"
-                      width="12"
-                      height="15"
-                      rx="1.5"
-                      ry="1.5"
-                    />
-                  </svg>
+                  />
+                ) : (
+                  <Copy
+                    aria-hidden="true"
+                    className="w-4 h-4"
+                  />
                 )}
               </IconButton>
               {/* View YAML */}
@@ -616,21 +620,10 @@ export const PageHeader = () => {
                 }}
                 title="View YAML"
               >
-                <svg
+                <Code2
                   aria-hidden="true"
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
                   className="w-4 h-4"
-                >
-                  <path d="m17.25 6.75 4.5 5.25-4.5 5.25" />
-                  <path d="m6.75 17.25-4.5-5.25 4.5-5.25" />
-                  <path d="m14.25 4.5-4.5 15" />
-                </svg>
+                />
               </IconButton>
             </div>
           </div>
@@ -663,7 +656,10 @@ export const PageHeader = () => {
           title="Sequence actions"
           className="page-menu-toggle text-base leading-none"
         >
-          ⋮
+          <EllipsisVertical
+            aria-hidden="true"
+            className="w-4 h-4"
+          />
         </IconButton>
       </div>
     </div>
