@@ -20,7 +20,7 @@ async function addStepWithCommand(
     await emptyState.click()
   } else {
     await page
-      .getByRole("button", { name: /^➕ Step$/ })
+      .getByRole("button", { name: /^Step$/ })
       .last()
       .click()
   }

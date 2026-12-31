@@ -10,7 +10,7 @@ async function addModifySubtitleMetadataStep(page: Page) {
     await emptyState.click()
   } else {
     await page
-      .getByRole("button", { name: /^➕ Step$/ })
+      .getByRole("button", { name: /^Step$/ })
       .last()
       .click()
   }

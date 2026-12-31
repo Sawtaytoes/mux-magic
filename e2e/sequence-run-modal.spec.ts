@@ -61,7 +61,7 @@ async function stubSequenceRun(
 async function triggerRunViaApi(page: Page) {
   await openControlsMenu(page)
   await page
-    .getByRole("button", { name: /▶ Run on Server/ })
+    .getByRole("button", { name: /^Run on Server$/ })
     .click()
 }
 
