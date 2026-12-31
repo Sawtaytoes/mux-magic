@@ -1,5 +1,11 @@
 import { Button, IconButton, Picker } from "@charcuterie/ui"
 import { useAtom, useSetAtom } from "jotai"
+import {
+  ChevronDown,
+  ChevronRight,
+  Play,
+  X,
+} from "lucide-react"
 import { Fragment, useState } from "react"
 import { apiBase } from "../../apiBase"
 import { audioPreviewModalAtom } from "../AudioPreviewModal/audioPreviewModalAtom"
@@ -566,7 +572,7 @@ export const TagMatchModal = () => {
             size="sm"
             onClick={close}
           >
-            ✕
+            <X aria-hidden="true" className="size-4" />
           </IconButton>
         </div>
 
@@ -787,7 +793,10 @@ export const TagMatchModal = () => {
                           })
                         }}
                       >
-                        ▶
+                        <Play
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />
                       </IconButton>
                     </td>
                     <td className="px-2 py-1.5 align-top">
@@ -918,9 +927,17 @@ export const TagMatchModal = () => {
                         }}
                       >
                         {rowStateFor(file.filePath)
-                          .isExpanded
-                          ? "▾"
-                          : "▸"}
+                          .isExpanded ? (
+                          <ChevronDown
+                            aria-hidden="true"
+                            className="size-3.5"
+                          />
+                        ) : (
+                          <ChevronRight
+                            aria-hidden="true"
+                            className="size-3.5"
+                          />
+                        )}
                       </IconButton>
                     </td>
                   </tr>

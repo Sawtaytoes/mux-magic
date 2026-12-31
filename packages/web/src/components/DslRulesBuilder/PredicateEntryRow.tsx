@@ -1,4 +1,5 @@
 import { IconButton } from "@charcuterie/ui"
+import { X } from "lucide-react"
 import { useState } from "react"
 import {
   removePredicateEntry,
@@ -86,7 +87,7 @@ export const PredicateEntryRow = ({
             )
           }}
         >
-          ✕
+          <X aria-hidden="true" className="size-3.5" />
         </IconButton>
       )}
     </div>

@@ -1,4 +1,10 @@
 import { Button } from "@charcuterie/ui"
+import {
+  FileText,
+  Pencil,
+  RefreshCw,
+  Trash2,
+} from "lucide-react"
 
 import type { TemplateListItem } from "../../state/templatesApi"
 
@@ -59,6 +65,12 @@ export const SavedTemplateRow = ({
     </button>
     <div className="mt-2 flex flex-wrap gap-1 text-[11px]">
       <Button
+        iconStart={
+          <RefreshCw
+            aria-hidden="true"
+            className="size-3.5"
+          />
+        }
         intent="neutral"
         appearance="soft"
         size="sm"
@@ -71,6 +83,9 @@ export const SavedTemplateRow = ({
         Update
       </Button>
       <Button
+        iconStart={
+          <Pencil aria-hidden="true" className="size-3.5" />
+        }
         intent="neutral"
         appearance="soft"
         size="sm"
@@ -82,6 +97,12 @@ export const SavedTemplateRow = ({
         Rename
       </Button>
       <Button
+        iconStart={
+          <FileText
+            aria-hidden="true"
+            className="size-3.5"
+          />
+        }
         intent="neutral"
         appearance="soft"
         size="sm"
@@ -93,6 +114,9 @@ export const SavedTemplateRow = ({
         Edit description
       </Button>
       <Button
+        iconStart={
+          <Trash2 aria-hidden="true" className="size-3.5" />
+        }
         intent="danger"
         appearance="soft"
         size="sm"

@@ -1,5 +1,6 @@
 import type { ListboxItem } from "@charcuterie/ui"
 import { Combobox } from "@charcuterie/ui"
+import { ChevronDown, X } from "lucide-react"
 import { useState } from "react"
 import type { CommandField } from "../../commands/types"
 import { useBuilderActions } from "../../hooks/useBuilderActions"
@@ -109,9 +110,10 @@ export const SubtitleTypesField = ({
       <span className="flex-1 min-w-0 truncate text-content-muted">
         Type to filter subtitle types…
       </span>
-      <span className="text-content-secondary shrink-0">
-        ▾
-      </span>
+      <ChevronDown
+        aria-hidden="true"
+        className="size-3.5 text-content-secondary shrink-0"
+      />
     </button>
   )
 
@@ -132,7 +134,7 @@ export const SubtitleTypesField = ({
                 onClick={() => removeValue(value)}
                 className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded leading-none text-content-secondary hover:bg-intent-danger-surface hover:text-intent-danger-content cursor-pointer"
               >
-                ✕
+                <X aria-hidden="true" className="size-3" />
               </button>
             </span>
           ))}

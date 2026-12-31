@@ -1,5 +1,6 @@
 import type { ListboxItem } from "@charcuterie/ui"
 import { Combobox, Listbox } from "@charcuterie/ui"
+import { ChevronDown } from "lucide-react"
 import { useState } from "react"
 import {
   LOW_CONFIDENCE_THRESHOLD,
@@ -163,12 +164,10 @@ export const RenameTargetPicker = ({
           </span>
         )}
       </span>
-      <span
-        aria-hidden
-        className="text-content-secondary text-[10px] shrink-0"
-      >
-        ▾
-      </span>
+      <ChevronDown
+        aria-hidden="true"
+        className="size-3.5 text-content-secondary shrink-0"
+      />
     </button>
   )
 

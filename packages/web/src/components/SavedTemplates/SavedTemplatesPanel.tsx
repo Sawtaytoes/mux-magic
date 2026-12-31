@@ -5,7 +5,7 @@ import {
   useSetAtom,
   useStore,
 } from "jotai"
-import { Save } from "lucide-react"
+import { Bookmark, Save } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import {
   loadYamlFromText,
@@ -278,7 +278,11 @@ export const SavedTemplatesPanel = () => {
       )}
 
       {templates.length === 0 ? (
-        <p className="text-xs text-content-muted">
+        <p className="inline-flex items-center gap-1.5 text-xs text-content-muted">
+          <Bookmark
+            aria-hidden="true"
+            className="size-3.5 shrink-0"
+          />
           No saved templates yet.
         </p>
       ) : (

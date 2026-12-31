@@ -1,5 +1,6 @@
 import { IconButton } from "@charcuterie/ui"
 import { useSetAtom, useStore } from "jotai"
+import { Search } from "lucide-react"
 
 import { LOOKUP_LINKS } from "../../commands/lookupLinks"
 import type { CommandField } from "../../commands/types"
@@ -104,7 +105,10 @@ export const StringField = ({
             onClick={handleLookup}
             className="shrink-0"
           >
-            🔍
+            <Search
+              aria-hidden="true"
+              className="size-3.5"
+            />
           </IconButton>
         </div>
         {companionName && href ? (

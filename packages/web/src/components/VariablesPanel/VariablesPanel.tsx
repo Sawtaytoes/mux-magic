@@ -1,6 +1,6 @@
 import { Button, Menu } from "@charcuterie/ui"
 import { useAtomValue, useSetAtom } from "jotai"
-import { Plus } from "lucide-react"
+import { Plus, SlidersHorizontal } from "lucide-react"
 import { useState } from "react"
 
 import {
@@ -28,7 +28,11 @@ export const VariablesPanel = () => {
   return (
     <div className="flex flex-col gap-3">
       {variables.length === 0 && (
-        <p className="text-xs text-content-muted italic">
+        <p className="inline-flex items-center gap-1.5 text-xs text-content-muted italic">
+          <SlidersHorizontal
+            aria-hidden="true"
+            className="size-3.5 shrink-0"
+          />
           No variables defined yet.
         </p>
       )}

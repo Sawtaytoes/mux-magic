@@ -5,6 +5,7 @@ import type {
   ProviderCacheFallback,
 } from "@mux-magic/api/api-types"
 import { useAtom, useSetAtom } from "jotai"
+import { X } from "lucide-react"
 import {
   useCallback,
   useEffect,
@@ -373,7 +374,7 @@ export const SequenceRunModal = () => {
             onClick={dismissOrBackground}
             className="ms-1"
           >
-            ✕
+            <X aria-hidden="true" className="size-4" />
           </IconButton>
         </div>
 

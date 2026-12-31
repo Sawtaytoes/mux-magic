@@ -1,4 +1,5 @@
 import { IconButton } from "@charcuterie/ui"
+import { ArrowDown, ArrowUp, X } from "lucide-react"
 import { useState } from "react"
 import { isPlainObject } from "./clauseUtils"
 import {
@@ -133,7 +134,10 @@ export const ComputeFromOpRow = ({
               )
             }}
           >
-            ↑
+            <ArrowUp
+              aria-hidden="true"
+              className="size-3.5"
+            />
           </IconButton>
           <IconButton
             label="Move op down"
@@ -153,7 +157,10 @@ export const ComputeFromOpRow = ({
               )
             }}
           >
-            ↓
+            <ArrowDown
+              aria-hidden="true"
+              className="size-3.5"
+            />
           </IconButton>
           <IconButton
             label="Remove op"
@@ -171,7 +178,7 @@ export const ComputeFromOpRow = ({
               )
             }}
           >
-            ✕
+            <X aria-hidden="true" className="size-3.5" />
           </IconButton>
         </>
       )}

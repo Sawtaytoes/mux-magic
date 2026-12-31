@@ -6,6 +6,7 @@ import {
 } from "@charcuterie/ui"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
 import {
+  Activity,
   ArrowUpRight,
   Braces,
   Check,
@@ -14,6 +15,7 @@ import {
   Copy,
   EllipsisVertical,
   FilePlus2,
+  FlaskConical,
   History,
   Menu,
   Play,
@@ -212,9 +214,13 @@ export const PageHeader = () => {
                   : prev,
               )
             }
-            className={`text-[10px] font-bold tracking-wider px-1.5 py-0.5 rounded active:scale-95 self-center transition-all border ${backgroundBadgeClass}`}
+            className={`inline-flex items-center gap-1 text-[10px] font-bold tracking-wider px-1.5 py-0.5 rounded active:scale-95 self-center transition-all border ${backgroundBadgeClass}`}
             title={backgroundBadgeTitle}
           >
+            <Activity
+              aria-hidden="true"
+              className="size-3 shrink-0"
+            />
             {backgroundBadgeLabel}
           </button>
         )}
@@ -225,7 +231,7 @@ export const PageHeader = () => {
             type="button"
             id="dry-run-badge"
             onClick={toggleDryRun}
-            className={`text-[10px] font-bold tracking-wider px-1.5 py-0.5 rounded active:scale-95 self-center transition-all border ${
+            className={`inline-flex items-center gap-1 text-[10px] font-bold tracking-wider px-1.5 py-0.5 rounded active:scale-95 self-center transition-all border ${
               isFailureMode
                 ? "bg-intent-danger-surface hover:bg-intent-danger-surface-hover text-intent-danger-content border-intent-danger-border"
                 : "bg-intent-warning-surface hover:bg-intent-warning-surface-hover text-intent-warning-content border-intent-warning-border"
@@ -236,6 +242,10 @@ export const PageHeader = () => {
                 : "Dry run ON — click to disable"
             }
           >
+            <FlaskConical
+              aria-hidden="true"
+              className="size-3 shrink-0"
+            />
             DRY RUN
           </button>
         )}

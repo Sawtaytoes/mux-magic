@@ -1,5 +1,6 @@
 import { Button } from "@charcuterie/ui"
 import { useSetAtom } from "jotai"
+import { Music } from "lucide-react"
 
 import { tagMatchModalAtom } from "../TagMatchModal/tagMatchModalAtom"
 import type { TagMatchFile } from "../TagMatchModal/tagMatchTypes"
@@ -68,6 +69,12 @@ export const MusicMatchRunResults = ({
         </span>
         {sourcePath !== null && (
           <Button
+            iconStart={
+              <Music
+                aria-hidden="true"
+                className="size-3.5"
+              />
+            }
             id="tag-match-trigger"
             intent="accent"
             appearance="solid"
@@ -75,7 +82,7 @@ export const MusicMatchRunResults = ({
             onClick={openTagMatch}
             title="Review the proposed tags for each file before anything is written"
           >
-            🎵 Review Tags
+            Review Tags
           </Button>
         )}
       </div>

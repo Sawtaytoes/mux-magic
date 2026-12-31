@@ -14,6 +14,7 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ChevronDown,
   Menu,
   Play,
   Square,
@@ -350,9 +351,10 @@ export const StepCard = ({
               }
               data-cmd-picker-trigger
               iconEnd={
-                <span className="text-content-secondary shrink-0">
-                  ▾
-                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-3.5 text-content-secondary shrink-0"
+                />
               }
               // A floor, not `min-w-0`. The trigger is the only flex-grow
               // item in this header row, so with a zero floor it absorbed

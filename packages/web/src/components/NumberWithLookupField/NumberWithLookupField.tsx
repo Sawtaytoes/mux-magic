@@ -1,6 +1,7 @@
 import { IconButton } from "@charcuterie/ui"
 import type { ProviderCacheFallback } from "@mux-magic/api/api-types"
 import { useAtomValue, useSetAtom, useStore } from "jotai"
+import { ArrowUpRight, Search } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { LOOKUP_LINKS } from "../../commands/lookupLinks"
 import type { CommandField } from "../../commands/types"
@@ -453,7 +454,10 @@ export const NumberWithLookupField = ({
             onClick={handleLookup}
             className="shrink-0"
           >
-            🔍
+            <Search
+              aria-hidden="true"
+              className="size-3.5"
+            />
           </IconButton>
         )}
       </div>
@@ -488,7 +492,11 @@ export const NumberWithLookupField = ({
               data-right-link={field.name}
               className="shrink-0 text-xs text-intent-accent-content hover:underline inline-flex items-center gap-1"
             >
-              ↗ {rightSideLink.label}
+              <ArrowUpRight
+                aria-hidden="true"
+                className="size-3 shrink-0"
+              />
+              {rightSideLink.label}
             </a>
           )}
         </div>

@@ -1,4 +1,5 @@
 import { Button } from "@charcuterie/ui"
+import { Upload } from "lucide-react"
 import { useState } from "react"
 
 import { apiBase } from "../../apiBase"
@@ -114,6 +115,12 @@ export const FingerprintRunResults = ({
         </span>
         {plans.length > 0 && !submitState.isSubmitted && (
           <Button
+            iconStart={
+              <Upload
+                aria-hidden="true"
+                className="size-3.5"
+              />
+            }
             id="acoustid-submit-trigger"
             intent="accent"
             appearance="solid"
@@ -124,7 +131,7 @@ export const FingerprintRunResults = ({
           >
             {isSubmitting
               ? "Submitting…"
-              : "↑ Contribute to AcoustID"}
+              : "Contribute to AcoustID"}
           </Button>
         )}
       </div>

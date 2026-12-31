@@ -1,5 +1,6 @@
 import { Button, Modal } from "@charcuterie/ui"
 import { useAtom, useSetAtom } from "jotai"
+import { ExternalLink, Pause, Play } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { apiBase } from "../../apiBase"
 import { promptModalAtom } from "../../components/PromptModal/promptModalAtom"
@@ -240,9 +241,13 @@ export const PromptModal = () => {
       <div className="flex flex-col gap-4">
         <p
           id="prompt-paused-banner"
-          className="text-xs text-intent-warning-content bg-intent-warning-surface border border-intent-warning-border rounded px-2 py-1.5"
+          className="inline-flex items-center gap-1.5 text-xs text-intent-warning-content bg-intent-warning-surface border border-intent-warning-border rounded px-2 py-1.5"
         >
-          ⏸ The pipeline is paused waiting for your choice.
+          <Pause
+            aria-hidden="true"
+            className="size-3.5 shrink-0"
+          />
+          The pipeline is paused waiting for your choice.
         </p>
 
         <div className="flex flex-col gap-1">
@@ -277,6 +282,12 @@ export const PromptModal = () => {
         {promptData.filePath && (
           <div id="prompt-preview" className="flex gap-2">
             <Button
+              iconStart={
+                <Play
+                  aria-hidden="true"
+                  className="size-3.5"
+                />
+              }
               intent="success"
               appearance="solid"
               size="sm"
@@ -286,10 +297,16 @@ export const PromptModal = () => {
                 })
               }}
             >
-              ▶ Play
+              Play
             </Button>
             {!isContainerized && promptData.filePath && (
               <Button
+                iconStart={
+                  <ExternalLink
+                    aria-hidden="true"
+                    className="size-3.5"
+                  />
+                }
                 intent="neutral"
                 appearance="soft"
                 size="sm"
@@ -302,7 +319,7 @@ export const PromptModal = () => {
                 }
               >
                 {openLabels[TOP_LEVEL_OPEN_KEY] ??
-                  "⬡ Open in Local Player"}
+                  "Open in Local Player"}
               </Button>
             )}
           </div>
@@ -345,7 +362,7 @@ export const PromptModal = () => {
                   </button>
                   <button
                     type="button"
-                    className={`shrink-0 text-xs px-3 bg-intent-success-solid hover:bg-intent-success-solid-hover text-intent-success-on-solid font-medium${isShowingOpenInLocalPlayer ? "" : " rounded-e-lg"}`}
+                    className={`inline-flex items-center gap-1 shrink-0 text-xs px-3 bg-intent-success-solid hover:bg-intent-success-solid-hover text-intent-success-on-solid font-medium${isShowingOpenInLocalPlayer ? "" : " rounded-e-lg"}`}
                     title="Preview this file before picking"
                     onClick={(event) => {
                       event.preventDefault()
@@ -353,12 +370,16 @@ export const PromptModal = () => {
                       setVideoPreview({ path: rowFilePath })
                     }}
                   >
-                    ▶ Play
+                    <Play
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0"
+                    />
+                    Play
                   </button>
                   {isShowingOpenInLocalPlayer && (
                     <button
                       type="button"
-                      className="shrink-0 text-xs px-3 rounded-e-lg bg-surface-sunken hover:bg-surface-raised text-content-secondary font-medium border-s border-border-default"
+                      className="inline-flex items-center gap-1 shrink-0 text-xs px-3 rounded-e-lg bg-surface-sunken hover:bg-surface-raised text-content-secondary font-medium border-s border-border-default"
                       title="Open this file in the OS default media player"
                       onClick={(event) => {
                         event.preventDefault()
@@ -369,8 +390,12 @@ export const PromptModal = () => {
                         )
                       }}
                     >
+                      <ExternalLink
+                        aria-hidden="true"
+                        className="size-3.5 shrink-0"
+                      />
                       {openLabels[rowFilePath] ??
-                        "⬡ Open in Local Player"}
+                        "Open in Local Player"}
                     </button>
                   )}
                 </div>

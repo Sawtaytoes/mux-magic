@@ -1,5 +1,6 @@
 import { Button, IconButton, Picker } from "@charcuterie/ui"
 import { useAtomValue, useSetAtom } from "jotai"
+import { FolderOpen, X } from "lucide-react"
 import { useRef } from "react"
 import { apiBase } from "../../apiBase"
 import { fileExplorerAtom } from "../../components/FileExplorerModal/fileExplorerAtom"
@@ -118,7 +119,10 @@ export const VariableCard = ({
             }
             className="shrink-0"
           >
-            📁
+            <FolderOpen
+              aria-hidden="true"
+              className="size-3.5"
+            />
           </IconButton>
         )}
         <input
@@ -147,7 +151,7 @@ export const VariableCard = ({
             title={`Remove ${variable.type} variable`}
             label={`Remove ${variable.type} variable`}
           >
-            ✕
+            <X aria-hidden="true" className="size-3.5" />
           </IconButton>
         )}
       </div>
