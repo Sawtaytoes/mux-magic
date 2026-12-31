@@ -104,3 +104,51 @@ test("tagging library retains CommonJS UUID generation with the security overrid
     "function",
   )
 })
+
+test("cheerio selectors work with domutils 4, css-what 8, and parse5 8 overrides", async () => {
+  const coreRequire = createRequire(
+    new URL(
+      "../packages/core/package.json",
+      import.meta.url,
+    ),
+  )
+  const cheerio = coreRequire("cheerio")
+  const domutils = createRequire(
+    coreRequire.resolve("cheerio"),
+  )("domutils")
+  assert.equal(typeof domutils.isTag, "function")
+  assert.equal(typeof domutils.hasChildren, "function")
+
+  const $ = cheerio.load(
+    '<div class="post"><p id="first">Alpha <b>Beta</b></p><a href="https://example.invalid">Link</a></div>',
+  )
+  assert.equal($("div.post > p#first").text(), "Alpha Beta")
+  assert.equal($("p:has(b)").length, 1)
+  assert.equal(
+    $("a[href]").attr("href"),
+    "https://example.invalid",
+  )
+
+  const malScraperRequire = createRequire(
+    coreRequire.resolve("mal-scraper"),
+  )
+  const axios = malScraperRequire("axios")
+  const malScraper = coreRequire("mal-scraper")
+  const originalGet = axios.get
+  axios.get = async (_url, config) => ({
+    data:
+      (config?.params?.offset ?? 0) > 0
+        ? "<table></table>"
+        : '<table><tr class="episode-list-data"><td class="episode-number">1</td><td class="episode-title"><a href="/ep/1">Pilot</a><span class="di-ib">Pilot Alt</span></td><td class="episode-aired">Jan 1, 2026</td><td class="episode-forum"><a href="/forum/1">Forum</a></td></tr></table>',
+  })
+  try {
+    const episodes = await malScraper.getEpisodesList({
+      id: 1,
+      name: "Fixture Show",
+    })
+    assert.equal(episodes.length, 1)
+    assert.equal(episodes[0].title, "Pilot")
+  } finally {
+    axios.get = originalGet
+  }
+})
