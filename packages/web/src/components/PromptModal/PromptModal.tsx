@@ -1,6 +1,13 @@
 import { Button, Modal } from "@charcuterie/ui"
 import { useAtom, useSetAtom } from "jotai"
-import { ExternalLink, Pause, Play } from "lucide-react"
+import {
+  Check,
+  ExternalLink,
+  Loader2,
+  Pause,
+  Play,
+  X,
+} from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { apiBase } from "../../apiBase"
 import { promptModalAtom } from "../../components/PromptModal/promptModalAtom"
@@ -70,17 +77,17 @@ export const PromptModal = () => {
   // Per-button label so the "Launching…/Launched/Failed" feedback is
   // scoped to the button the user actually clicked, not blasted across
   // every Open-in-Player button in the row list.
-  const [openLabels, setOpenLabels] = useState<
-    Record<string, string>
+  const [openStatuses, setOpenStatuses] = useState<
+    Record<string, "launching" | "launched" | "failed">
   >({})
 
   const openInLocalPlayer = async (
     key: string,
     path: string,
   ) => {
-    setOpenLabels((prev) => ({
+    setOpenStatuses((prev) => ({
       ...prev,
-      [key]: "⏳ Launching…",
+      [key]: "launching",
     }))
     try {
       const resp = await fetch(
@@ -95,24 +102,57 @@ export const PromptModal = () => {
         isOk: boolean
         error?: string
       }
-      setOpenLabels((prev) => ({
+      setOpenStatuses((prev) => ({
         ...prev,
-        [key]: data.isOk ? "✓ Launched" : "✗ Failed",
+        [key]: data.isOk ? "launched" : "failed",
       }))
     } catch {
-      setOpenLabels((prev) => ({
+      setOpenStatuses((prev) => ({
         ...prev,
-        [key]: "✗ Failed",
+        [key]: "failed",
       }))
     }
     setTimeout(() => {
-      setOpenLabels((prev) => {
+      setOpenStatuses((prev) => {
         const next = { ...prev }
         delete next[key]
         return next
       })
     }, 1500)
   }
+
+  const getLocalPlayerLabel = (
+    status: "launching" | "launched" | "failed" | undefined,
+  ) =>
+    status === "launching"
+      ? "Launching…"
+      : status === "launched"
+        ? "Launched"
+        : status === "failed"
+          ? "Failed"
+          : "Open in Local Player"
+
+  const getLocalPlayerIcon = (
+    status: "launching" | "launched" | "failed" | undefined,
+  ) =>
+    status === "launching" ? (
+      <Loader2
+        aria-hidden="true"
+        className="size-3.5 shrink-0 animate-spin"
+      />
+    ) : status === "launched" ? (
+      <Check
+        aria-hidden="true"
+        className="size-3.5 shrink-0"
+      />
+    ) : status === "failed" ? (
+      <X aria-hidden="true" className="size-3.5 shrink-0" />
+    ) : (
+      <ExternalLink
+        aria-hidden="true"
+        className="size-3.5 shrink-0"
+      />
+    )
 
   // Two distinct exits:
   //   • `dismiss()` — user closed the modal without answering. Pipeline
@@ -301,12 +341,9 @@ export const PromptModal = () => {
             </Button>
             {!isContainerized && promptData.filePath && (
               <Button
-                iconStart={
-                  <ExternalLink
-                    aria-hidden="true"
-                    className="size-3.5"
-                  />
-                }
+                iconStart={getLocalPlayerIcon(
+                  openStatuses[TOP_LEVEL_OPEN_KEY],
+                )}
                 intent="neutral"
                 appearance="soft"
                 size="sm"
@@ -318,8 +355,9 @@ export const PromptModal = () => {
                   )
                 }
               >
-                {openLabels[TOP_LEVEL_OPEN_KEY] ??
-                  "Open in Local Player"}
+                {getLocalPlayerLabel(
+                  openStatuses[TOP_LEVEL_OPEN_KEY],
+                )}
               </Button>
             )}
           </div>
@@ -390,12 +428,12 @@ export const PromptModal = () => {
                         )
                       }}
                     >
-                      <ExternalLink
-                        aria-hidden="true"
-                        className="size-3.5 shrink-0"
-                      />
-                      {openLabels[rowFilePath] ??
-                        "Open in Local Player"}
+                      {getLocalPlayerIcon(
+                        openStatuses[rowFilePath],
+                      )}
+                      {getLocalPlayerLabel(
+                        openStatuses[rowFilePath],
+                      )}
                     </button>
                   )}
                 </div>

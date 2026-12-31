@@ -5,7 +5,13 @@ import type {
   ProviderCacheFallback,
 } from "@mux-magic/api/api-types"
 import { useAtom, useSetAtom } from "jotai"
-import { X } from "lucide-react"
+import {
+  Check,
+  Clipboard,
+  Minimize2,
+  Square,
+  X,
+} from "lucide-react"
 import {
   useCallback,
   useEffect,
@@ -292,20 +298,20 @@ export const SequenceRunModal = () => {
     setRunning(false)
   }, [jobId, status, setModalState, setRunning])
 
+  const [copyStatus, setCopyStatus] = useState<
+    "idle" | "copied" | "failed"
+  >("idle")
+
   const copyLogs = useCallback(async () => {
     const text = logs.join("\n")
-    const btn = document.getElementById(
-      "sequence-run-copy-btn",
-    ) as HTMLButtonElement | null
-    const original = btn?.textContent ?? "Copy logs"
     try {
       await navigator.clipboard.writeText(text)
-      if (btn) btn.textContent = "✓ Copied"
+      setCopyStatus("copied")
     } catch {
-      if (btn) btn.textContent = "✗ Failed"
+      setCopyStatus("failed")
     }
     setTimeout(() => {
-      if (btn) btn.textContent = original
+      setCopyStatus("idle")
     }, 1200)
   }, [logs])
 
@@ -357,6 +363,12 @@ export const SequenceRunModal = () => {
           </Badge>
           {status === "running" && (
             <Button
+              iconStart={
+                <Square
+                  aria-hidden="true"
+                  className="size-3.5"
+                />
+              }
               id="sequence-run-cancel-btn"
               intent="danger"
               appearance="soft"
@@ -413,16 +425,44 @@ export const SequenceRunModal = () => {
         {/* Footer */}
         <div className="flex items-center gap-2 px-4 py-2 border-t border-border-default shrink-0">
           <Button
+            iconStart={
+              copyStatus === "copied" ? (
+                <Check
+                  aria-hidden="true"
+                  className="size-3.5"
+                />
+              ) : copyStatus === "failed" ? (
+                <X
+                  aria-hidden="true"
+                  className="size-3.5"
+                />
+              ) : (
+                <Clipboard
+                  aria-hidden="true"
+                  className="size-3.5"
+                />
+              )
+            }
             id="sequence-run-copy-btn"
             intent="neutral"
             appearance="soft"
             size="sm"
             onClick={() => void copyLogs()}
           >
-            Copy logs
+            {copyStatus === "copied"
+              ? "Copied"
+              : copyStatus === "failed"
+                ? "Failed"
+                : "Copy logs"}
           </Button>
           {status === "running" && (
             <Button
+              iconStart={
+                <Minimize2
+                  aria-hidden="true"
+                  className="size-3.5"
+                />
+              }
               id="sequence-run-background-btn"
               intent="neutral"
               appearance="soft"
