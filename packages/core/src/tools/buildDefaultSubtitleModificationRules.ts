@@ -89,6 +89,13 @@ const IGNORED_STYLE_NAME_WORDS = [
   "er",
 ]
 
+export const isDefaultIgnoredStyleName =
+  createIgnoredStyleNameMatcher({
+    ignoredStyleNamesRegexString:
+      IGNORED_STYLE_NAMES_REGEX_STRING,
+    ignoredStyleNameWords: IGNORED_STYLE_NAME_WORDS,
+  })
+
 // Heuristic rule generator: given the parsed [Script Info] + [V4+ Styles]
 // metadata for every .ass file in a series, return the modifications most
 // fansub releases need to play correctly in modern players (correct YCbCr
@@ -146,17 +153,12 @@ export const buildDefaultSubtitleModificationRules = (
     (160 / 1920) * targetWidth,
   )
 
-  const isIgnoredStyleName = createIgnoredStyleNameMatcher({
-    ignoredStyleNamesRegexString:
-      IGNORED_STYLE_NAMES_REGEX_STRING,
-    ignoredStyleNameWords: IGNORED_STYLE_NAME_WORDS,
-  })
   const isNeedingMarginLR =
     hasIncorrectResolution ||
     subtitlesMetadata.some(({ styles }) =>
       styles.some(
         (style) =>
-          !isIgnoredStyleName(style.Name ?? "") &&
+          !isDefaultIgnoredStyleName(style.Name ?? "") &&
           (Number(style.MarginL ?? "0") <
             marginLRThreshold ||
             Number(style.MarginR ?? "0") <

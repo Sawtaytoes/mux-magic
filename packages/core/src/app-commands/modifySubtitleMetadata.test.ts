@@ -27,6 +27,27 @@ Format: Layer, Start, End, Style, Name, Text
 Dialogue: 0,0:00:00.00,0:00:01.00,Default,,Hello
 `
 
+const DVD_ASS = `[Script Info]
+ScriptType: v4.00+
+PlayResX: 853
+PlayResY: 480
+
+[V4+ Styles]
+Format: Name, Fontsize, ScaleX, MarginL, MarginR, MarginV
+Style: Default,33,100,95,95,40
+
+[Events]
+Format: Layer, Start, End, Style, Name, Text
+Dialogue: 0,0:00:00.00,0:00:01.00,Default,,Hello
+`
+
+// A minimal Matroska file with one video track: PixelWidth 720,
+// PixelHeight 480, DisplayWidth 853, and DisplayHeight left at its default.
+const DVD_MKV = Buffer.from(
+  "1a45dfa38018538067991654ae6b94ae92838101e08db08202d0ba8201e054b0820355",
+  "hex",
+)
+
 describe(modifySubtitleMetadata.name, () => {
   beforeEach(() => {
     vol.fromJSON({
@@ -269,4 +290,99 @@ describe(modifySubtitleMetadata.name, () => {
       )
       expect(after).toContain("YCbCr Matrix: TV.709")
     }))
+
+  describe("extracted subtitles beside their source MKV", () => {
+    const subtitlePath =
+      "/work/EXTRACTED-SUBTITLES/episode/track3.eng.ass"
+
+    const run = ({
+      hasDefaultRules = true,
+      rules = [],
+    }: {
+      hasDefaultRules?: boolean
+      rules?: Parameters<
+        typeof modifySubtitleMetadata
+      >[0]["rules"]
+    } = {}) =>
+      firstValueFrom(
+        modifySubtitleMetadata({
+          hasDefaultRules,
+          isRecursive: true,
+          rules,
+          sourcePath: "/work/EXTRACTED-SUBTITLES",
+        }).pipe(toArray()),
+      ).then(() => readFile(subtitlePath, "utf8"))
+
+    test("default rules correct the width when the MKV is anamorphic", async () =>
+      captureConsoleMessage("info", async () => {
+        vol.fromJSON({
+          [subtitlePath]: DVD_ASS,
+          "/work/episode.mkv": DVD_MKV,
+        })
+        expect(await run()).toContain(
+          "LayoutResX: 853\nLayoutResY: 480\n",
+        )
+      }))
+
+    test("a user rule that compensates with ScaleX is not corrected twice", async () =>
+      captureConsoleMessage("info", async () => {
+        vol.fromJSON({
+          [subtitlePath]: DVD_ASS,
+          "/work/episode.mkv": DVD_MKV,
+        })
+        const after = await run({
+          rules: [
+            {
+              type: "setStyleFields",
+              fields: { ScaleX: "84" },
+            },
+          ],
+        })
+        expect(after).toContain("Default,33,84,")
+        expect(after).not.toContain("LayoutRes")
+      }))
+
+    test("explicit rules alone never add a layout resolution", async () =>
+      captureConsoleMessage("info", async () => {
+        vol.fromJSON({
+          [subtitlePath]: DVD_ASS,
+          "/work/episode.mkv": DVD_MKV,
+        })
+        expect(
+          await run({
+            hasDefaultRules: false,
+            rules: [
+              {
+                type: "setScriptInfo",
+                key: "ScriptType",
+                value: "v4.00+",
+              },
+            ],
+          }),
+        ).not.toContain("LayoutRes")
+      }))
+
+    test("the other default rules still apply without a source MKV", async () =>
+      captureConsoleMessage("info", async () => {
+        vol.fromJSON({ [subtitlePath]: DVD_ASS })
+        const after = await run()
+        expect(after).toContain("MarginV")
+        expect(after).not.toContain("LayoutRes")
+      }))
+
+    test("an unreadable source MKV is reported and does not fail the step", async () =>
+      captureConsoleMessage("info", async () =>
+        captureConsoleMessage(
+          "warn",
+          async (consoleSpy) => {
+            vol.fromJSON({
+              [subtitlePath]: DVD_ASS,
+              "/work/episode.mkv": "not a Matroska file",
+            })
+            expect(await run()).not.toContain("LayoutRes")
+            expect(consoleSpy).toHaveBeenCalled()
+          },
+        ),
+      ))
+  })
 })

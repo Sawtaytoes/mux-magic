@@ -1,4 +1,8 @@
 import {
+  addAnamorphicLayoutResolution,
+  type VideoGeometry,
+} from "./addAnamorphicLayoutResolution.js"
+import {
   applyAssRules,
   buildFileMetadata,
 } from "./applyAssRules.js"
@@ -107,6 +111,25 @@ const retainedProperties = (header: string) =>
       { section: "", properties: [] },
     ).properties
 
+const LAYOUT_RESOLUTION_KEYS = ["LayoutResX", "LayoutResY"]
+
+// A layout resolution the source never had is the one property the default
+// rules may add. One that the source does have must survive unchanged.
+const withoutAddedLayoutResolution = ({
+  modifiedProperties,
+  originalProperties,
+}: {
+  modifiedProperties: ReadonlyArray<ReadonlyArray<string>>
+  originalProperties: ReadonlyArray<ReadonlyArray<string>>
+}) =>
+  modifiedProperties.filter(
+    ([key]) =>
+      !LAYOUT_RESOLUTION_KEYS.includes(key) ||
+      originalProperties.some(
+        ([originalKey]) => originalKey === key,
+      ),
+  )
+
 const preserveScriptInfo = ({
   original,
   modified,
@@ -115,7 +138,12 @@ const preserveScriptInfo = ({
   modified: string
 }) =>
   JSON.stringify(retainedProperties(original)) ===
-  JSON.stringify(retainedProperties(modified))
+  JSON.stringify(
+    withoutAddedLayoutResolution({
+      modifiedProperties: retainedProperties(modified),
+      originalProperties: retainedProperties(original),
+    }),
+  )
     ? modified
     : (() => {
         throw new Error(
@@ -123,22 +151,29 @@ const preserveScriptInfo = ({
         )
       })()
 
-export const applyDefaultAssHeaderRules = (
-  header: string,
-) =>
+export const applyDefaultAssHeaderRules = ({
+  header,
+  videoGeometry,
+}: {
+  header: string
+  videoGeometry?: VideoGeometry
+}) =>
   ((assFile) =>
     ((metadata) =>
       metadata.styles.length > 0
         ? preserveScriptInfo({
             original: header,
             modified: serializeAssFile(
-              applyAssRules({
-                assFile,
-                fileMetadata: metadata,
-                rules:
-                  buildDefaultSubtitleModificationRules([
-                    metadata,
-                  ]),
+              addAnamorphicLayoutResolution({
+                assFile: applyAssRules({
+                  assFile,
+                  fileMetadata: metadata,
+                  rules:
+                    buildDefaultSubtitleModificationRules([
+                      metadata,
+                    ]),
+                }),
+                videoGeometry,
               }),
             ),
           })

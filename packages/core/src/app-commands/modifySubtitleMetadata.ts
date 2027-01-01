@@ -16,6 +16,7 @@ import {
   tap,
   toArray,
 } from "rxjs"
+import { addAnamorphicLayoutResolution } from "../tools/addAnamorphicLayoutResolution.js"
 import {
   applyAssRules,
   buildFileMetadata,
@@ -33,6 +34,7 @@ import type {
 import { buildDefaultSubtitleModificationRules } from "../tools/buildDefaultSubtitleModificationRules.js"
 import { writeFile } from "../tools/guardedFileWrites.js"
 import { withFileProgress } from "../tools/progressEmitter.js"
+import { readExtractedSubtitleVideoGeometry } from "../tools/readExtractedSubtitleVideoGeometry.js"
 
 type ModifySubtitleMetadataRequiredProps = {
   isRecursive: boolean
@@ -160,20 +162,29 @@ export const modifySubtitleMetadata = ({
       return from(parsedFiles).pipe(
         withFileProgress(
           ({ assFile, fileMetadata, filePath }) =>
-            defer(() => {
-              const updatedAssFile = applyAssRules({
-                assFile,
-                fileMetadata,
-                rules: activeRules,
-              })
-              const updatedContent =
-                serializeAssFile(updatedAssFile)
-              return writeFile(
-                filePath,
-                updatedContent,
-                "utf-8",
-              )
-            }).pipe(
+            defer(() =>
+              isDefaultRulesEnabled
+                ? readExtractedSubtitleVideoGeometry(
+                    filePath,
+                  )
+                : Promise.resolve(undefined),
+            ).pipe(
+              concatMap((videoGeometry) =>
+                writeFile(
+                  filePath,
+                  serializeAssFile(
+                    addAnamorphicLayoutResolution({
+                      assFile: applyAssRules({
+                        assFile,
+                        fileMetadata,
+                        rules: activeRules,
+                      }),
+                      videoGeometry,
+                    }),
+                  ),
+                  "utf-8",
+                ),
+              ),
               tap(() => {
                 logInfo(
                   "MODIFIED SUBTITLE METADATA",

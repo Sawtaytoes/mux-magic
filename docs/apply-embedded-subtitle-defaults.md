@@ -9,6 +9,13 @@ It edits only ASS CodecPrivate headers and their metadata CRC-32 checksums. Trac
 names, IDs, flags, attachments, chapters, subtitle packets and timestamps retain
 their original bytes. Kernel block cloning is used when the filesystem supports it.
 
+For anamorphic video, such as a DVD stored at 720x480 and shown at 853x480, the command
+also adds `LayoutResX` and `LayoutResY` so that players do not widen the letters. It reads
+the stored size, crop, and display shape from the first video track of the same MKV. A
+script that already has either header, or whose dialogue already compensates with `ScaleX`,
+keeps its width. See
+[Width correction for anamorphic video](dsl/subtitle-rules.md#width-correction-for-anamorphic-video).
+
 ## Use
 
 Stage the selected MKVs with `copyFiles` first. Then call:
@@ -49,7 +56,8 @@ Only S_TEXT/ASS headers are changed. Bitmap subtitles and other track types are
 preserved. Headers must fit their existing byte capacity. When needed, optional separator
 spaces in the Styles/Events Format field lists are removed without changing field
 names, style values or credits. Unused bytes are padded
-with whitespace. The command refuses overflow, invalid metadata checksums, unknown
+with whitespace. The two `LayoutRes` lines need 32 bytes. A header written by mkvmerge has
+that room, because its line endings become one byte shorter. The command refuses overflow, invalid metadata checksums, unknown
 child lengths, oversized metadata, an existing output, or a source changed during
 the copy. Segment-level CRC-32 is unsupported. These cases require inspection or
 a separately verified remux workflow, never an unsafe in-place fallback. ASS text

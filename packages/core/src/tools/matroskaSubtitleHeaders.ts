@@ -1,11 +1,25 @@
 import type { FileHandle } from "node:fs/promises"
 import { crc32 } from "node:zlib"
+import type { VideoGeometry } from "./addAnamorphicLayoutResolution.js"
 import { open } from "./guardedFileWrites.js"
 
 const TRACKS_IDENTIFIER = 0x1654ae6b
 const TRACK_ENTRY_IDENTIFIER = 0xae
 const CODEC_PRIVATE_IDENTIFIER = 0x63a2
 const CHECKSUM_IDENTIFIER = 0xbf
+const TRACK_TYPE_IDENTIFIER = 0x83
+const VIDEO_IDENTIFIER = 0xe0
+const PIXEL_WIDTH_IDENTIFIER = 0xb0
+const PIXEL_HEIGHT_IDENTIFIER = 0xba
+const PIXEL_CROP_BOTTOM_IDENTIFIER = 0x54aa
+const PIXEL_CROP_TOP_IDENTIFIER = 0x54bb
+const PIXEL_CROP_LEFT_IDENTIFIER = 0x54cc
+const PIXEL_CROP_RIGHT_IDENTIFIER = 0x54dd
+const DISPLAY_WIDTH_IDENTIFIER = 0x54b0
+const DISPLAY_HEIGHT_IDENTIFIER = 0x54ba
+const DISPLAY_UNIT_IDENTIFIER = 0x54b2
+const DISPLAY_UNIT_PIXELS = 0
+const DISPLAY_UNIT_UNKNOWN = 4
 const MAXIMUM_TRACKS_BYTES = 64 * 1024 * 1024
 
 type Element = {
@@ -731,3 +745,91 @@ export const inspectMatroskaTrackHeaders = (
               }),
             ),
           ))(readElement({ buffer, offset: 0 }))
+
+// The stored picture size and display shape of the first video track, or
+// `undefined` when the file does not say. Every DisplayUnit except "unknown"
+// gives width and height in the same unit, so their ratio is the display shape.
+// DisplayWidth/Height default to the cropped size only when the unit is pixels.
+export const readMatroskaVideoGeometry = (
+  buffer: Buffer,
+): VideoGeometry | undefined => {
+  const readChildren = (element: Element) =>
+    children({
+      buffer,
+      start: element.dataStart,
+      end: element.end,
+    })
+
+  const readNumber = ({
+    elements,
+    identifier,
+  }: {
+    elements: ReadonlyArray<Element>
+    identifier: number
+  }) => {
+    const element = elements.find(
+      (candidate) => candidate.identifier === identifier,
+    )
+    return element === undefined
+      ? undefined
+      : Number(readInteger(payload({ buffer, element })))
+  }
+
+  const videoTrackElements = readChildren(
+    readElement({ buffer, offset: 0 }),
+  )
+    .filter(
+      ({ identifier }) =>
+        identifier === TRACK_ENTRY_IDENTIFIER,
+    )
+    .map(readChildren)
+    .find(
+      (elements) =>
+        readNumber({
+          elements,
+          identifier: TRACK_TYPE_IDENTIFIER,
+        }) === 1,
+    )
+  const video = videoTrackElements?.find(
+    ({ identifier }) => identifier === VIDEO_IDENTIFIER,
+  )
+
+  if (!video) {
+    return undefined
+  }
+
+  const elements = readChildren(video)
+  const readVideoNumber = (identifier: number) =>
+    readNumber({ elements, identifier })
+
+  const storageWidth =
+    (readVideoNumber(PIXEL_WIDTH_IDENTIFIER) ?? 0) -
+    (readVideoNumber(PIXEL_CROP_LEFT_IDENTIFIER) ?? 0) -
+    (readVideoNumber(PIXEL_CROP_RIGHT_IDENTIFIER) ?? 0)
+  const storageHeight =
+    (readVideoNumber(PIXEL_HEIGHT_IDENTIFIER) ?? 0) -
+    (readVideoNumber(PIXEL_CROP_TOP_IDENTIFIER) ?? 0) -
+    (readVideoNumber(PIXEL_CROP_BOTTOM_IDENTIFIER) ?? 0)
+  const displayUnit =
+    readVideoNumber(DISPLAY_UNIT_IDENTIFIER) ??
+    DISPLAY_UNIT_PIXELS
+  const isPixelUnit = displayUnit === DISPLAY_UNIT_PIXELS
+  const displayWidth =
+    readVideoNumber(DISPLAY_WIDTH_IDENTIFIER) ??
+    (isPixelUnit ? storageWidth : 0)
+  const displayHeight =
+    readVideoNumber(DISPLAY_HEIGHT_IDENTIFIER) ??
+    (isPixelUnit ? storageHeight : 0)
+
+  return displayUnit < DISPLAY_UNIT_UNKNOWN &&
+    storageWidth > 0 &&
+    storageHeight > 0 &&
+    displayWidth > 0 &&
+    displayHeight > 0
+    ? {
+        displayAspectRatio: displayWidth / displayHeight,
+        storageHeight,
+        storageWidth,
+      }
+    : undefined
+}

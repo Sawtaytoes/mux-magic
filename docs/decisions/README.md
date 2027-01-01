@@ -19,6 +19,7 @@ If you are an agent: skim this index at the start of any non-trivial task. Befor
 
 | Date decided | Decision | Area | Status |
 | --- | --- | --- | --- |
+| 2026-12-31 | [Default subtitle rules declare the display shape for anamorphic video](2026-12-31-default-subtitle-rules-declare-the-display-shape-for-anamorphic-video.md) | core | Accepted |
 | 2026-12-16 | [Music tag proposals preserve credited artist names](2026-12-16-music-tag-proposals-preserve-credited-artist-names.md) | core | Accepted |
 | 2026-12-15 | [Matroska video keeps its block additions, or the command refuses the file](2026-12-15-matroska-video-keeps-its-block-additions-or-the-command-refuses.md) | core | Accepted |
 | 2026-12-14 | [A subtitle track's language survives extraction and merge](2026-12-14-a-subtitle-track-language-survives-extraction-and-merge.md) | core | Accepted |
