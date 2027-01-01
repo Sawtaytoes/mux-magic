@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest"
 import {
   inspectMatroskaTrackHeaders,
   readMatroskaTracks,
+  readMatroskaVideoGeometry,
   rewriteMatroskaSubtitleHeaders,
 } from "./matroskaSubtitleHeaders.js"
 
@@ -374,4 +375,124 @@ test("still refuses a genuine overflow after optional format compaction", () => 
           ),
     }),
   ).toThrow("exceeds its existing capacity")
+})
+
+const unsignedElement = ({
+  identifier,
+  value,
+}: {
+  identifier: string
+  value: number
+}) =>
+  element({
+    identifier,
+    bytes: Buffer.from([value >> 8, value & 0xff]),
+  })
+const videoTrack = (
+  video: ReadonlyArray<{
+    identifier: string
+    value: number
+  }>,
+) =>
+  element({
+    identifier: "ae",
+    bytes: Buffer.concat([
+      element({
+        identifier: "83",
+        bytes: Buffer.from([1]),
+      }),
+      element({
+        identifier: "e0",
+        bytes: Buffer.concat(video.map(unsignedElement)),
+      }),
+    ]),
+  })
+const storedDvdSize = [
+  { identifier: "b0", value: 720 },
+  { identifier: "ba", value: 480 },
+]
+
+describe(readMatroskaVideoGeometry.name, () => {
+  const readGeometry = (
+    video: Parameters<typeof videoTrack>[0],
+  ) =>
+    readMatroskaVideoGeometry(
+      tracks({
+        bytes: Buffer.concat([track(), videoTrack(video)]),
+      }),
+    )
+
+  test("reads a display size in pixels from the video track", () => {
+    expect(
+      readGeometry(
+        storedDvdSize.concat([
+          { identifier: "54b0", value: 853 },
+          { identifier: "54ba", value: 480 },
+        ]),
+      ),
+    ).toEqual({
+      displayAspectRatio: 853 / 480,
+      storageHeight: 480,
+      storageWidth: 720,
+    })
+  })
+
+  test("reads a display size that is an aspect ratio, not pixels", () => {
+    expect(
+      readGeometry(
+        storedDvdSize.concat([
+          { identifier: "54b0", value: 16 },
+          { identifier: "54ba", value: 9 },
+          { identifier: "54b2", value: 3 },
+        ]),
+      ),
+    ).toEqual({
+      displayAspectRatio: 16 / 9,
+      storageHeight: 480,
+      storageWidth: 720,
+    })
+  })
+
+  test("removes the crop from the stored size and defaults the display size to the result", () => {
+    expect(
+      readGeometry(
+        storedDvdSize.concat([
+          { identifier: "54cc", value: 8 },
+          { identifier: "54dd", value: 8 },
+          { identifier: "54bb", value: 2 },
+          { identifier: "54aa", value: 4 },
+        ]),
+      ),
+    ).toEqual({
+      displayAspectRatio: 704 / 474,
+      storageHeight: 474,
+      storageWidth: 704,
+    })
+  })
+
+  test.each([
+    {
+      name: "an unknown display unit",
+      video: storedDvdSize.concat([
+        { identifier: "54b0", value: 16 },
+        { identifier: "54ba", value: 9 },
+        { identifier: "54b2", value: 4 },
+      ]),
+    },
+    {
+      name: "an aspect-ratio unit with no display size",
+      video: storedDvdSize.concat([
+        { identifier: "54b2", value: 3 },
+      ]),
+    },
+    { name: "no stored size", video: [] },
+  ])("returns undefined for $name", ({ video }) => {
+    expect(readGeometry(video)).toBe(undefined)
+  })
+
+  test("returns undefined when there is no video track", () => {
+    expect(
+      readMatroskaVideoGeometry(tracks({ bytes: track() })),
+    ).toBe(undefined)
+  })
 })

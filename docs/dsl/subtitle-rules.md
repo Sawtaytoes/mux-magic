@@ -5,7 +5,7 @@ The `modifySubtitleMetadata` command takes a list of declarative **rules** that 
 Three ways to feed rules in (combine freely):
 
 1. **Hand-author** rules in YAML/JSON inside a sequence step's `params.rules`.
-2. **Default rules** computed server-side from the `.ass` files you're processing — opt in via `hasDefaultRules: true`. These are the standard fansub-anime fixups (TV.709 colorspace, scaled MarginV, ScriptType pin, signs/songs protection). When both are present, defaults run **first**, user rules run **after** so user rules can override.
+2. **Default rules** computed server-side from the `.ass` files you're processing — opt in via `hasDefaultRules: true`. These are the standard fansub-anime fixups (TV.709 colorspace, scaled MarginV, ScriptType pin, signs/songs protection, width correction for anamorphic video). When both are present, defaults run **first**, user rules run **after** so user rules can override.
 3. **Sequence-piped rules** from another step via `{ linkedTo, output }` — for advanced cases where a custom TS command computes rules outside the DSL's expressive range. See [subtitle-coverage.md §When the DSL isn't enough](subtitle-coverage.md).
 
 This doc is the **authoring reference** — every rule type, every field, what they do, and the patterns that actually show up.
@@ -64,10 +64,30 @@ Computed from the `.ass` metadata at the moment of execution. The heuristic is i
 | 4 | `setStyleFields MarginV = round(PlayResY/1080 × 90)` | Always. Computed via `computeFrom`. |
 | 5 | `setStyleFields MarginL/MarginR = round(200/1920 × PlayResX)` | Only when at least one non-ignored style has narrow MarginL/R below threshold. |
 | 6 | `ignoredStyleNamesRegexString: "signs?\|opening\|ending\|credits?\|on[ _-]*screen"` and theme keywords (OP/ED, compact song labels, songs/poems/titles) | Bundled with rules 4 + 5. Theme words include CamelCase and numeric suffixes (`OccultOP1`), while `Top` and `Styled` dialogue receive the margin fix. |
+| 7 | `setScriptInfo LayoutResX/LayoutResY` = the display shape at the stored height | Only for anamorphic video, per file, after your own rules. See [Width correction for anamorphic video](#width-correction-for-anamorphic-video). |
 
 Compact theme keywords include OPR/OPE, EDR/EDE, OPTL/EDTL, OPJP/EDJP, opkara/edkara and their numeric or season suffixes. Acronym variants preserve OPv1 as OPv and split MainEDSong into ED/Song; neither interpretation matches Top or Styled. Explicit credit and on-screen labels and song/music/poem/title keywords are protected too. The examples below show a representative keyword subset.
 
 Anything more specific than these — or completely different — should be authored as explicit `rules:` entries (which run after the defaults and can override them).
+
+### Width correction for anamorphic video
+
+A DVD stores a 720x480 picture and shows it at 853x480. A player that uses libass takes the stored size as the subtitle layout and draws every letter 1.185 times too wide. The default rules correct this: they add `LayoutResX: 853` and `LayoutResY: 480`, and they do not change `ScaleX`.
+
+An `.ass` file does not describe its video, so the command reads the source MKV. It looks where `extractSubtitles` leaves it: `<folder>/<video name>.mkv` for `<folder>/EXTRACTED-SUBTITLES/<video name>/<track>.ass`. No parameter is needed. Extract, modify, and add subtitles in one working folder, and the correction is automatic.
+
+A script gets no correction when:
+
+- there is no MKV at that path, for example for a folder of downloaded `.ass` files. The other default rules still apply. Set `LayoutResX` and `LayoutResY` with two `setScriptInfo` rules instead.
+- the video has square pixels, or the MKV does not state its display shape.
+- the script already has `LayoutResX` or `LayoutResY`.
+- a dialogue style already compensates with `ScaleX` (for 853x480, a value between 76.6 and 92.2, such as 84 or 87.5). This check runs after your own rules, so a rule that sets `ScaleX: "84"` is not corrected twice.
+
+Only style rows are checked. A script that compensates with inline `\fscx` tags at `ScaleX: 100` is corrected a second time and becomes too narrow. Remove the tags first, or set `ScaleX` in the style.
+
+If you add the subtitles to a different release, the shape still comes from the MKV they were extracted from.
+
+Decision: [Default subtitle rules declare the display shape for anamorphic video](../decisions/2026-12-31-default-subtitle-rules-declare-the-display-shape-for-anamorphic-video.md).
 
 ### Order with custom rules
 

@@ -27,7 +27,41 @@ const header = `[Script Info]\r\nScriptType: v4.00+\r\nPlayResX: 1920\r\nPlayRes
 const packetBytes = Buffer.from(
   "video-audio-subtitle-packets-and-timestamps-must-stay-byte-identical",
 )
-const fixture = () =>
+const wideDvdVideoTrack = element({
+  identifier: "ae",
+  bytes: Buffer.concat([
+    element({
+      identifier: "83",
+      bytes: Buffer.from([1]),
+    }),
+    element({
+      identifier: "e0",
+      bytes: Buffer.concat([
+        element({
+          identifier: "b0",
+          bytes: Buffer.from([0x02, 0xd0]),
+        }),
+        element({
+          identifier: "ba",
+          bytes: Buffer.from([0x01, 0xe0]),
+        }),
+        element({
+          identifier: "54b0",
+          bytes: Buffer.from([0x03, 0x55]),
+        }),
+        element({
+          identifier: "54ba",
+          bytes: Buffer.from([0x01, 0xe0]),
+        }),
+      ]),
+    }),
+  ]),
+})
+const fixture = ({
+  videoTrack = Buffer.alloc(0),
+}: {
+  videoTrack?: Buffer
+} = {}) =>
   Buffer.concat([
     element({
       identifier: "1a45dfa3",
@@ -38,23 +72,26 @@ const fixture = () =>
       bytes: Buffer.concat([
         element({
           identifier: "1654ae6b",
-          bytes: element({
-            identifier: "ae",
-            bytes: Buffer.concat([
-              element({
-                identifier: "83",
-                bytes: Buffer.from([17]),
-              }),
-              element({
-                identifier: "86",
-                bytes: Buffer.from("S_TEXT/ASS"),
-              }),
-              element({
-                identifier: "63a2",
-                bytes: Buffer.from(header),
-              }),
-            ]),
-          }),
+          bytes: Buffer.concat([
+            videoTrack,
+            element({
+              identifier: "ae",
+              bytes: Buffer.concat([
+                element({
+                  identifier: "83",
+                  bytes: Buffer.from([17]),
+                }),
+                element({
+                  identifier: "86",
+                  bytes: Buffer.from("S_TEXT/ASS"),
+                }),
+                element({
+                  identifier: "63a2",
+                  bytes: Buffer.from(header),
+                }),
+              ]),
+            }),
+          ]),
         }),
         element({
           identifier: "1f43b675",
@@ -95,6 +132,35 @@ test("creates a separate output with unchanged media bytes and source", async ()
       hasRewrittenMediaPackets: false,
     },
   ])
+})
+
+test("reads the video track and corrects the width for anamorphic video", async () => {
+  const original = fixture({
+    videoTrack: wideDvdVideoTrack,
+  })
+  vol.fromJSON({
+    "/staged/anamorphic.mkv": original,
+    "/staged/unknown.mkv": fixture(),
+  })
+  await firstValueFrom(
+    applyEmbeddedSubtitleDefaults({
+      sourcePath: "/staged",
+    }),
+  )
+  const output = readFileSync(
+    "/staged/SUBTITLE-DEFAULTS/anamorphic.mkv",
+  )
+  expect(output.length).toBe(original.length)
+  expect(
+    output.includes(
+      Buffer.from("LayoutResX: 853\nLayoutResY: 480\n"),
+    ),
+  ).toBe(true)
+  expect(
+    readFileSync(
+      "/staged/SUBTITLE-DEFAULTS/unknown.mkv",
+    ).includes(Buffer.from("LayoutRes")),
+  ).toBe(false)
 })
 
 test("refuses to overwrite an earlier result", async () => {

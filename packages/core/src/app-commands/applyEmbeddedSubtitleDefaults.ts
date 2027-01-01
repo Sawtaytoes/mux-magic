@@ -17,6 +17,7 @@ import {
 import {
   inspectMatroskaTrackHeaders,
   readMatroskaTracks,
+  readMatroskaVideoGeometry,
   rewriteMatroskaSubtitleHeaders,
   writeMatroskaTracks,
 } from "../tools/matroskaSubtitleHeaders.js"
@@ -149,7 +150,13 @@ const applyToFile = (filePath: string) =>
             ))(
             rewriteMatroskaSubtitleHeaders({
               buffer: tracks.buffer,
-              transform: applyDefaultAssHeaderRules,
+              transform: (header) =>
+                applyDefaultAssHeaderRules({
+                  header,
+                  videoGeometry: readMatroskaVideoGeometry(
+                    tracks.buffer,
+                  ),
+                }),
             }),
           ),
         )
