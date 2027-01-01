@@ -6,15 +6,21 @@ import {
   readMatroskaTracks,
   readMatroskaVideoGeometry,
 } from "./matroskaSubtitleHeaders.js"
+import { EXTRACTED_SUBTITLES_FOLDER_NAME } from "./outputFolderNames.js"
 
 // `extractSubtitles` writes `<folder>/EXTRACTED-SUBTITLES/<video name>/*.ass`
-// for `<folder>/<video name>.mkv`. `addSubtitles` pairs on the same folder name.
+// for `<folder>/<video name>.mkv`. Only that folder name proves which video the
+// subtitles came from, so any other layout has no source video.
 const getSourceVideoPath = (subtitleFilePath: string) => {
   const videoNameFolderPath = dirname(subtitleFilePath)
-  return join(
-    dirname(dirname(videoNameFolderPath)),
-    `${basename(videoNameFolderPath)}.mkv`,
-  )
+  const extractionFolderPath = dirname(videoNameFolderPath)
+  return basename(extractionFolderPath) ===
+    EXTRACTED_SUBTITLES_FOLDER_NAME
+    ? join(
+        dirname(extractionFolderPath),
+        `${basename(videoNameFolderPath)}.mkv`,
+      )
+    : undefined
 }
 
 // An .ass file says nothing about its video. Extracted subtitles still have
@@ -26,6 +32,10 @@ export const readExtractedSubtitleVideoGeometry = (
   subtitleFilePath: string,
 ): Promise<VideoGeometry | undefined> => {
   const videoPath = getSourceVideoPath(subtitleFilePath)
+
+  if (videoPath === undefined) {
+    return Promise.resolve(undefined)
+  }
 
   return stat(videoPath).then(
     () =>

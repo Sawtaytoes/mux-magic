@@ -370,6 +370,28 @@ describe(modifySubtitleMetadata.name, () => {
         expect(after).not.toContain("LayoutRes")
       }))
 
+    test("a folder that extractSubtitles did not make gets no correction from a same-named MKV", async () =>
+      captureConsoleMessage("info", async () => {
+        vol.fromJSON({
+          "/work/downloaded/episode/track.ass": DVD_ASS,
+          "/work/episode.mkv": DVD_MKV,
+        })
+        await firstValueFrom(
+          modifySubtitleMetadata({
+            hasDefaultRules: true,
+            isRecursive: true,
+            rules: [],
+            sourcePath: "/work/downloaded",
+          }).pipe(toArray()),
+        )
+        expect(
+          await readFile(
+            "/work/downloaded/episode/track.ass",
+            "utf8",
+          ),
+        ).not.toContain("LayoutRes")
+      }))
+
     test("an unreadable source MKV is reported and does not fail the step", async () =>
       captureConsoleMessage("info", async () =>
         captureConsoleMessage(
